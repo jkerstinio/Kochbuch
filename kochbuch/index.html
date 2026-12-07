@@ -2209,6 +2209,9 @@ const Store = {
   async connectOwn(){
     await Drive.signIn();
     Drive.shared = null; lsSet("kb-dshared", null);
+    // Noch kein eigener Kochbuch-Ordner in diesem Konto? Nachfragen: oft ist "Geteilten Ordner öffnen" gemeint.
+    if(!lsGet("kb-droot", null) && !(await Drive.list("appProperties has { key='kb' and value='root' }")).length
+      && !confirm("In diesem Google-Konto gibt es noch keinen Kochbuch-Ordner. Einen neuen, leeren Ordner „Kochbuch“ anlegen?\n\nHat jemand seinen Kochbuch-Ordner mit dir geteilt, wähle Abbrechen und dann „Geteilten Ordner öffnen“.")) return;
     await Drive.open();
     const hasRemote = DKEYS.some(k => Drive.files[DFILES[k].name]);
     this.versions = {}; this.dirty = new Set();
@@ -2442,13 +2445,14 @@ function renderDriveBlock(){
   el.innerHTML = `<h4>☁️ Google Drive</h4>
     <p class="planHint">Speichert Rezepte, Plan, Einkaufsliste und Verlauf in deinem Google Drive im Ordner „Kochbuch“. Das Kochbuch sieht nur die Dateien, die es selbst angelegt hat.</p>
     <div class="syncActions"><button onclick="driveAction('own')">☁️ Mit Google Drive verbinden</button></div>
+    <p class="planHint"><b>Hat jemand seinen Kochbuch-Ordner mit dir geteilt?</b> Dann nicht „Mit Google Drive verbinden“ wählen (das legt einen eigenen, leeren Ordner an), sondern „Geteilten Ordner öffnen“.</p>
     <p class="planHint">Zusammen mit einem zweiten Google-Konto: Den Ordner „Kochbuch“ in Google Drive für das andere Konto freigeben (Bearbeiter). Mit dem anderen Konto dann hier öffnen:</p>
     <div class="syncActions"><button class="secondary" onclick="driveAction('shared')"${GDRIVE.apiKey ? "" : " disabled"}>📂 Geteilten Ordner öffnen</button></div>`;
 }
 
 async function driveAction(a){
   try{
-    if(a === "own"){ await Store.connectOwn(); showSyncStatus("Mit Google Drive verbunden ✓"); }
+    if(a === "own"){ await Store.connectOwn(); if(Store.mode === "drive") showSyncStatus("Mit Google Drive verbunden ✓"); }
     else if(a === "shared"){ await Store.connectShared(); if(Store.mode === "drive") showSyncStatus("Geteilten Ordner geöffnet ✓"); }
     else if(a === "auth") await Store.reauth();
     else if(a === "reload"){
