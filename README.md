@@ -10,6 +10,8 @@ Speicher, wahlweise:
 - **Ordner auf dem Rechner** (Edge/Chrome, Ordner-API) oder **Browser-Speicher**.
 - Export und Import als JSON-Datei.
 
+**Google Kalender** (optional, mit Google Drive): Die App legt den Kalender „Essensplan“ an und gleicht ihn in beide Richtungen mit dem Plan ab. Geplante Rezepte werden Termine, und Termine aus diesem Kalender (neu, verschoben, gelöscht) landen im Plan. Berechtigung nur `calendar.app.created`, die App sieht also keine anderen Kalender. Der Abgleich läuft, solange die App offen ist, und nur mit dem eigenen Konto. Uhrzeit und Dauer der Termine sind einstellbar.
+
 Ohne eigene Daten zeigt die App zwei Muster-Rezepte. Persönliche Daten (`kochbuch/data/`, Exporte, Backups) sind von Git ausgeschlossen.
 
 [Datenschutz](datenschutz.html)

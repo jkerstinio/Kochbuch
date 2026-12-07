@@ -575,6 +575,15 @@ footer{
   margin-top:4px;
   color:#241d0e;
 }
+.plannedCard.free{ cursor:default; background:#e8d9b0; }
+.plannedCard .planCalMark{
+  font-family:'JetBrains Mono', monospace;
+  font-size:10.5px;
+  color:#4a3d1c;
+  margin-top:6px;
+}
+.calTimes{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13px; margin:6px 0 12px; }
+.calTimes input{ font-family:'Work Sans', sans-serif; font-size:13px; padding:6px 8px; border-radius:8px; border:1px solid var(--card-edge); width:auto; }
 .plannedCard .planRemoveBig{
   position:absolute; top:8px; right:10px;
   background:none; border:none; cursor:pointer;
@@ -1430,7 +1439,7 @@ function sweepPastPlanEntries(){
   let changed = false;
   plan.forEach(p=>{
     if(p.date < today){
-      addDynamicHistoryEntry(p.recipeId, p.date);
+      if(p.recipeId) addDynamicHistoryEntry(p.recipeId, p.date); // freie Kalender-Einträge zählen nicht
       changed = true;
     } else {
       stillUpcoming.push(p);
@@ -1443,16 +1452,35 @@ function sweepPastPlanEntries(){
   return changed;
 }
 
-function loadPlan(){
+/* Plan-Einträge: { entryId, recipeId (null = freier Eintrag aus dem Kalender), title, date, calId? }.
+   Wird ein Eintrag mit Kalendertermin entfernt, bleibt ein Löschmarker { entryId, removed:true, calId, date }
+   in plan.json, bis der Kalender-Abgleich den Termin gelöscht hat (auch wenn das zweite Konto ihn entfernt hat). */
+function loadPlanRaw(){
   try{
     const raw = localStorage.getItem(PLAN_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch(e){ return []; }
 }
 
-function savePlan(plan){
-  try{ localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); } catch(e){}
+function loadPlan(){ return loadPlanRaw().filter(p => !p.removed); }
+
+function writePlanRaw(list){
+  try{ localStorage.setItem(PLAN_KEY, JSON.stringify(list)); } catch(e){}
   Store.touch("plan");
+}
+
+function savePlan(plan){
+  const today = todayStr(), keep = new Set(plan.map(p => p.entryId));
+  const old = loadPlanRaw(), minDate = addDays(today, -60);
+  const marks = old.filter(p => p.removed && !keep.has(p.entryId) && p.date >= minDate);
+  // entfernte Einträge mit Termin (heute oder später) -> Löschmarker. Vergangene wandern in den Verlauf, ihr Termin bleibt.
+  old.forEach(p => { if(!p.removed && p.calId && !keep.has(p.entryId) && p.date >= today) marks.push({ entryId:p.entryId, removed:true, calId:p.calId, date:p.date }); });
+  writePlanRaw([...plan, ...marks]);
+}
+
+function addDays(dateStr, n){
+  const d = new Date(dateStr + "T12:00:00"); d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
 function renderPlanRecipeSelect(){
@@ -1474,11 +1502,13 @@ function renderPlannedTab(){
       ${plan.map(p=>{
         const n = daysAgo(p.date) * -1;
         const dayTxt = n === 0 ? "heute" : n === 1 ? "morgen" : `in ${n} Tagen`;
+        const linked = p.recipeId && getAllRecipes().some(r => r.id === p.recipeId);
         return `
-          <div class="plannedCard" onclick="openDetail('${p.recipeId}')">
+          <div class="plannedCard${linked ? "" : " free"}"${linked ? ` onclick="openDetail('${jsEscape(p.recipeId)}')"` : ""}>
             <button class="planRemoveBig" onclick="event.stopPropagation(); removeFromPlan('${p.entryId}');" title="Entfernen">✕</button>
             <div class="planDateBig">${formatDateDE(p.date)} · ${dayTxt}</div>
-            <div class="planTitleBig">${p.title}</div>
+            <div class="planTitleBig">${escHtml(p.title)}</div>
+            ${p.calId ? `<div class="planCalMark">📅 im Kalender</div>` : ""}
           </div>
         `;
       }).join("")}
@@ -1503,6 +1533,7 @@ function addToPlan(){
   renderTabBar();
   if(activeTab === "planned") renderPlannedTab();
   togglePlanPanel(false);
+  Cal.schedule();
 }
 
 function removeFromPlan(entryId){
@@ -1511,10 +1542,12 @@ function removeFromPlan(entryId){
   recordActivity('plan');
   renderTabBar();
   if(activeTab === "planned") renderPlannedTab();
+  Cal.schedule();
 }
 
 function clearPlan(){
   savePlan([]);
+  Cal.schedule();
   recordActivity('plan');
   renderTabBar();
   if(activeTab === "planned") renderPlannedTab();
@@ -1770,6 +1803,7 @@ function mergeImportedData(data){
   if(activeTab === "shopping") renderShoppingTab();
   if(activeTab === "recipes"){ renderFilters(); renderGrid(); }
   renderPlanRecipeSelect();
+  Cal.schedule();
 }
 
 function exportSyncData(){
@@ -1954,7 +1988,7 @@ const escHtml = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",
 const authErr = msg => Object.assign(new Error(msg), { auth:true });
 
 const Drive = {
-  token:null, exp:0, root:null, files:{}, sub:{}, at:0,
+  token:null, exp:0, scopes:"", root:null, files:{}, sub:{}, at:0,
   shared: lsGet("kb-dshared", null), // { folder, ids:{ name:id } } beim zweiten Konto
   async script(src, ready){
     if(ready()) return;
@@ -1962,30 +1996,38 @@ const Drive = {
   },
   gis(){ return this.script("https://accounts.google.com/gsi/client", () => window.google?.accounts?.oauth2); },
   // braucht einen Klick (Popup). Ist die Freigabe schon erteilt, schließt sich das Fenster sofort wieder.
-  async signIn(){
+  // withCal: zusätzlich den Kalender anfragen (sonst nur, wenn der Kalender-Abgleich schon eingerichtet ist)
+  async signIn(withCal){
     await this.gis();
+    const scope = GDRIVE.scope + (withCal || Cal.enabled() ? " " + CAL_SCOPE : "");
     return new Promise((res, rej) => {
-      const tc = google.accounts.oauth2.initTokenClient({ client_id: GDRIVE.clientId, scope: GDRIVE.scope,
+      const tc = google.accounts.oauth2.initTokenClient({ client_id: GDRIVE.clientId, scope,
         callback: r => {
           if(r.error) return rej(authErr(r.error_description || r.error));
           if(!google.accounts.oauth2.hasGrantedAllScopes(r, GDRIVE.scope)) return rej(authErr("Zugriff auf Google Drive wurde nicht erlaubt"));
-          this.token = r.access_token; this.exp = Date.now() + (Number(r.expires_in) - 120) * 1000;
-          try{ sessionStorage.setItem("kb-gtok", JSON.stringify({ t:this.token, e:this.exp })); } catch(e){}
+          this.token = r.access_token; this.exp = Date.now() + (Number(r.expires_in) - 120) * 1000; this.scopes = r.scope || "";
+          try{ sessionStorage.setItem("kb-gtok", JSON.stringify({ t:this.token, e:this.exp, s:this.scopes })); } catch(e){}
           res();
         },
         error_callback: e => rej(authErr(e?.type === "popup_closed" ? "Anmeldung abgebrochen" : e?.type === "popup_failed_to_open" ? "Popup blockiert – bitte Popups für diese Seite erlauben" : "Anmeldung fehlgeschlagen")) });
       tc.requestAccessToken();
     });
   },
-  restore(){ try{ const o = JSON.parse(sessionStorage.getItem("kb-gtok") || "null"); if(o && o.e > Date.now()){ this.token = o.t; this.exp = o.e; return true; } } catch(e){} return false; },
+  restore(){ try{ const o = JSON.parse(sessionStorage.getItem("kb-gtok") || "null"); if(o && o.e > Date.now()){ this.token = o.t; this.exp = o.e; this.scopes = o.s || ""; return true; } } catch(e){} return false; },
   valid(){ return !!this.token && this.exp > Date.now(); },
   async api(path, opt = {}){
     if(!this.valid()) throw authErr("Google-Anmeldung abgelaufen");
     const r = await fetch(path.startsWith("http") ? path : "https://www.googleapis.com/drive/v3/" + path, { ...opt, headers:{ Authorization:"Bearer " + this.token, ...(opt.headers || {}) } });
     if(r.status === 401){ this.token = null; throw authErr("Google-Anmeldung abgelaufen"); }
-    if(!r.ok) throw new Error("Google Drive " + r.status + ": " + (await r.text()).slice(0, 160));
+    if(!r.ok){
+      const label = path.includes("/calendar/") ? "Google Kalender " : "Google Drive ";
+      throw Object.assign(new Error(label + r.status + ": " + (await r.text()).slice(0, 160)), { status:r.status });
+    }
     return r;
   },
+  // Einstellungen am eigenen Hauptordner (appProperties): Kalender-ID, Uhrzeit, Dauer
+  async rootProps(){ return (await (await this.api(`files/${this.root}?fields=appProperties`)).json()).appProperties || {}; },
+  async setRootProps(p){ await this.api(`files/${this.root}?fields=id`, { method:"PATCH", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ appProperties:p }) }); },
   async list(q){
     const out = []; let pt = "";
     do {
@@ -2124,6 +2166,7 @@ const Store = {
     sweepPastPlanEntries();
     if(this.dirty.size && !clash.length) await this.flush();
     updateDriveStatus();
+    Cal.schedule(300); // nach dem Laden aus Drive mit dem Kalender abgleichen
   },
   // nie zwei Speichervorgänge gleichzeitig: sonst überholen sich die Antworten und die gemerkte Version stimmt nicht mehr
   async flush(){
@@ -2192,9 +2235,145 @@ const Store = {
   },
   async reload(){ this.dirty.clear(); this.versions = {}; this.error = null; this.errKind = null; this.persist(); await this.sync(); },
   leave(){
-    ["kb-store", "kb-dshared", "kb-ddirty", "kb-dver"].forEach(k => lsSet(k, null));
+    ["kb-store", "kb-dshared", "kb-ddirty", "kb-dver", "kb-cal"].forEach(k => lsSet(k, null));
     try{ sessionStorage.removeItem("kb-gtok"); } catch(e){}
     location.reload();
+  },
+};
+
+/* ============================ Abgleich: Google Kalender ============================ */
+// Nur das eigene Konto gleicht ab. Scope calendar.app.created: die App sieht nur den Kalender, den sie selbst angelegt hat.
+// Jeder Termin im Kalender "Essensplan" ist ein Plan-Eintrag; die Eintrags-ID steht unsichtbar im Termin (extendedProperties).
+const CAL_SCOPE = "https://www.googleapis.com/auth/calendar.app.created";
+const CAL_TZ = "Europe/Berlin";
+const Cal = {
+  cfg: lsGet("kb-cal", null), // { id, time:"18:00", dur:40 } – Quelle ist das appProperty am Drive-Ordner
+  error:null, errKind:null, running:false, again:false, timer:null, lastRun:null,
+  enabled(){ return !!this.cfg?.id; },
+  available(){ return Store.mode === "drive" && !Drive.shared && driveOk(); },
+  hasScope(){ return (Drive.scopes || "").split(" ").includes(CAL_SCOPE); },
+  async api(path, opt = {}){
+    try{ return await Drive.api("https://www.googleapis.com/calendar/v3/" + path, opt); }
+    catch(e){ if(e.status === 403 && /scope|insufficient/i.test(e.message)) throw authErr("Kein Zugriff auf den Kalender – bitte neu anmelden"); throw e; }
+  },
+  json(body, method = "POST"){ return { method, headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) }; },
+  async get(id){ try{ return await (await this.api(`calendars/${encodeURIComponent(this.cfg.id)}/events/${encodeURIComponent(id)}`)).json(); } catch(e){ if(e.status === 404 || e.status === 410) return null; throw e; } },
+  async del(id){ try{ await this.api(`calendars/${encodeURIComponent(this.cfg.id)}/events/${encodeURIComponent(id)}`, { method:"DELETE" }); } catch(e){ if(e.status !== 404 && e.status !== 410) throw e; } },
+  async patch(id, body){ return (await this.api(`calendars/${encodeURIComponent(this.cfg.id)}/events/${encodeURIComponent(id)}`, this.json(body, "PATCH"))).json(); },
+  async list(fromDate){
+    const out = []; let pt = "";
+    do {
+      const q = new URLSearchParams({ timeMin:new Date(fromDate + "T00:00:00").toISOString(), singleEvents:"true", maxResults:"2500", ...(pt ? { pageToken:pt } : {}) });
+      const r = await (await this.api(`calendars/${encodeURIComponent(this.cfg.id)}/events?${q}`)).json();
+      out.push(...(r.items || [])); pt = r.nextPageToken;
+    } while(pt);
+    return out;
+  },
+  times(date){
+    const [h, m] = this.cfg.time.split(":").map(Number), end = h * 60 + m + this.cfg.dur;
+    const hm = t => `${String(Math.floor(t / 60) % 24).padStart(2,'0')}:${String(t % 60).padStart(2,'0')}:00`;
+    return { start:{ dateTime:`${date}T${hm(h * 60 + m)}`, timeZone:CAL_TZ }, end:{ dateTime:`${addDays(date, Math.floor(end / 1440))}T${hm(end % 1440)}`, timeZone:CAL_TZ } };
+  },
+  async insert(p){
+    return (await this.api(`calendars/${encodeURIComponent(this.cfg.id)}/events`, this.json({ summary:p.title, ...this.times(p.date), extendedProperties:{ private:{ kbEntry:p.entryId } } }))).json();
+  },
+  schedule(ms = 1500){ if(!this.enabled() && !this.available()) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), ms); },
+  async sync(){
+    if(!this.available() || !Store.loaded || Store.errKind || !Drive.valid()) return;
+    if(this.running){ this.again = true; return; }
+    this.running = true;
+    try{
+      // Einstellungen vom Drive-Ordner: so kennen alle eigenen Geräte den Kalender (und ein Trennen auf einem anderen Gerät)
+      const props = await Drive.rootProps();
+      this.cfg = props.kbCal ? { id:props.kbCal, time:props.kbCalTime || "18:00", dur:Number(props.kbCalDur) || 40 } : null;
+      lsSet("kb-cal", this.cfg);
+      if(!this.enabled()){ this.error = null; this.errKind = null; return; }
+      if(!this.hasScope()) throw authErr("Für den Kalender bitte einmal anmelden");
+      await this.run();
+      this.error = null; this.errKind = null; this.lastRun = new Date();
+    } catch(e){ this.error = e.message; this.errKind = e.auth ? "auth" : null; }
+    finally {
+      this.running = false; updateDriveStatus();
+      if(this.again){ this.again = false; this.schedule(300); }
+    }
+  },
+  async run(){
+    const today = todayStr();
+    const evDate = ev => ev.start.date || ev.start.dateTime.slice(0, 10);
+    const matchRecipe = t => getAllRecipes().find(r => norm(r.title) === norm(t))?.id || null;
+    const raw = loadPlanRaw();
+    const byId = new Map(raw.filter(p => !p.removed).map(p => [p.entryId, { ...p }]));
+    const marks = new Map(raw.filter(p => p.removed).map(p => [p.entryId, p]));
+    const seen = new Set(), changes = new Map(), adds = [], drops = new Set(), dropMarks = new Set();
+    const change = (p, fields) => { Object.assign(p, fields); changes.set(p.entryId, { ...(changes.get(p.entryId) || {}), ...fields }); };
+
+    // 1. Kalender -> App
+    for(const ev of await this.list(today)){
+      if(ev.status === "cancelled") continue;
+      const date = evDate(ev), title = (ev.summary || "").trim() || "(ohne Titel)";
+      let kb = ev.extendedProperties?.private?.kbEntry;
+      if(kb && marks.has(kb)){ await this.del(ev.id); dropMarks.add(kb); continue; } // in der App entfernt
+      let p = kb && byId.get(kb);
+      if(p && seen.has(kb) && p.calId !== ev.id){ p = null; kb = null; } // kopierter Termin mit derselben ID: eigener Eintrag
+      if(!p){
+        // im Kalender angelegt (oder Eintrag ging verloren): in den Plan übernehmen
+        p = { entryId: kb || ('p' + Date.now() + Math.floor(Math.random() * 1e6)), recipeId:matchRecipe(title), title, date, calId:ev.id };
+        if(!kb) await this.patch(ev.id, { extendedProperties:{ private:{ kbEntry:p.entryId } } });
+        byId.set(p.entryId, p); adds.push(p);
+      }
+      seen.add(p.entryId);
+      if(p.calId !== ev.id) change(p, { calId:ev.id });
+      if(p.date !== date) change(p, { date });
+      if(p.title !== title) change(p, { title, recipeId:matchRecipe(title) });
+    }
+    // 2. App -> Kalender
+    for(const p of byId.values()){
+      if(seen.has(p.entryId) || p.date < today) continue;
+      if(p.calId){
+        // Termin fehlt ab heute: im Kalender gelöscht oder in die Vergangenheit verschoben
+        const ev = await this.get(p.calId);
+        if(!ev || ev.status === "cancelled") drops.add(p.entryId);
+        // gehört der Termin inzwischen zu einem anderen Eintrag (zwei Geräte gleichzeitig)? Dann ist dieser doppelt.
+        else if(ev.extendedProperties?.private?.kbEntry !== p.entryId && evDate(ev) >= today) drops.add(p.entryId);
+        else change(p, { date:evDate(ev) });
+      } else change(p, { calId:(await this.insert(p)).id });
+    }
+    // 3. Löschmarker, deren Termin nicht mehr ab heute im Kalender steht
+    for(const m of marks.values()) if(!dropMarks.has(m.entryId)){ await this.del(m.calId); dropMarks.add(m.entryId); }
+
+    if(!changes.size && !adds.length && !drops.size && !dropMarks.size) return;
+    // auf den aktuellen Stand anwenden: der Plan kann sich während des Abgleichs geändert haben
+    const cur = loadPlanRaw(), have = new Set(cur.map(p => p.entryId));
+    const next = cur.filter(p => !(p.removed ? dropMarks.has(p.entryId) : drops.has(p.entryId)))
+      .map(p => !p.removed && changes.has(p.entryId) ? { ...p, ...changes.get(p.entryId) } : p);
+    adds.forEach(p => { if(!have.has(p.entryId)) next.push(p); });
+    writePlanRaw(next);
+    sweepPastPlanEntries();
+    rerenderAll();
+  },
+  async connect(){
+    if(!this.available()) throw new Error("Der Kalender geht nur mit deinem eigenen Google-Drive-Ordner.");
+    await Drive.signIn(true);
+    if(!this.hasScope()) throw authErr("Zugriff auf den Kalender wurde nicht erlaubt");
+    const props = await Drive.rootProps();
+    let id = props.kbCal;
+    if(id){ try{ await this.api(`calendars/${encodeURIComponent(id)}`); } catch(e){ if(e.auth) throw e; id = null; } }
+    if(!id) id = (await (await this.api("calendars", this.json({ summary:"Essensplan", timeZone:CAL_TZ, description:"Vom Kochbuch angelegt" }))).json()).id;
+    this.cfg = { id, time:props.kbCalTime || "18:00", dur:Number(props.kbCalDur) || 40 };
+    await Drive.setRootProps({ kbCal:id, kbCalTime:this.cfg.time, kbCalDur:String(this.cfg.dur) });
+    lsSet("kb-cal", this.cfg);
+    await this.sync();
+    if(this.error) throw new Error(this.error);
+  },
+  async setTimes(time, dur){
+    if(!/^\d{2}:\d{2}$/.test(time) || !(dur > 0)) throw new Error("Bitte Uhrzeit und Dauer angeben");
+    this.cfg = { ...this.cfg, time, dur:Math.round(dur) };
+    await Drive.setRootProps({ kbCalTime:time, kbCalDur:String(this.cfg.dur) });
+    lsSet("kb-cal", this.cfg);
+  },
+  async disconnect(){
+    await Drive.setRootProps({ kbCal:null, kbCalTime:null, kbCalDur:null });
+    this.cfg = null; this.error = null; this.errKind = null; lsSet("kb-cal", null);
   },
 };
 
@@ -2218,23 +2397,44 @@ function updateDriveStatus(){
     return;
   }
   if(!Store.loaded){ el.textContent = `${where} · lädt …`; return; }
-  if(Store.flushing || Store.dirty.size){ el.textContent = `${where} · speichert …`; return; }
   const t = Store.lastSaved;
-  el.textContent = where + (t ? ` · gespeichert ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} Uhr` : " · aktuell");
+  const saved = Store.flushing || Store.dirty.size ? " · speichert …"
+    : t ? ` · gespeichert ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} Uhr` : " · aktuell";
+  const cal = !Cal.enabled() || !Cal.available() ? ""
+    : Cal.errKind === "auth" ? ` · 📅 <button onclick="driveAction('calauth')">Kalender anmelden</button>`
+    : Cal.error ? ` · <span class="bad">📅 Kalender: ${escHtml(Cal.error)}</span> <button onclick="driveAction('calsync')">Erneut</button>`
+    : Cal.running ? " · 📅 gleicht ab …" : Cal.lastRun ? " · 📅 abgeglichen" : "";
+  el.innerHTML = escHtml(where + saved) + cal;
+}
+
+function setHtmlIfChanged(el, html){ if(el._html !== html){ el._html = html; el.innerHTML = html; } } // Eingabefelder nicht beim Tippen ersetzen
+
+function renderCalBlock(){
+  if(!Cal.available()) return "";
+  if(!Cal.enabled()) return `<h4 style="margin-top:18px">📅 Google Kalender</h4>
+    <p class="planHint">Legt in deinem Google Kalender den Kalender „Essensplan“ an und gleicht ihn mit dem Plan ab, in beide Richtungen: Jeder Termin dort erscheint hier im Plan, jeder Eintrag hier wird dort ein Termin. Das Kochbuch sieht nur diesen einen Kalender.</p>
+    <div class="syncActions"><button onclick="driveAction('calconnect')">📅 Mit Google Kalender verbinden</button></div>`;
+  return `<h4 style="margin-top:18px">📅 Google Kalender</h4>
+    <p class="planHint">Verbunden mit dem Kalender „Essensplan“. Der Abgleich läuft beim Öffnen, beim Zurückkehren in die App und nach jeder Planänderung.${Cal.error ? ` <b>${escHtml(Cal.error)}</b>` : ""}</p>
+    <div class="calTimes">Neue Termine um <input type="time" id="calTime" value="${escHtml(Cal.cfg.time)}"> für <input type="number" id="calDur" min="5" step="5" value="${Cal.cfg.dur}" style="width:70px"> Min.
+      <button class="planQuickBtn" onclick="driveAction('caltimes')">Speichern</button></div>
+    <div class="syncActions"><button onclick="driveAction('calsync')">📅 Jetzt abgleichen</button><button class="secondary" onclick="driveAction('caldisconnect')">Kalender trennen</button></div>`;
 }
 
 function renderDriveBlock(){
   const el = document.getElementById("driveBlock");
   if(!driveOk()){
-    el.innerHTML = `<h4>☁️ Google Drive</h4><p class="planHint">${location.protocol !== "https:" ? "Nur auf der veröffentlichten Seite verfügbar." : "Noch nicht eingerichtet."} Bis dahin bleiben die Daten im Browser-Speicher.</p>`;
+    setHtmlIfChanged(el, `<h4>☁️ Google Drive</h4><p class="planHint">${location.protocol !== "https:" ? "Nur auf der veröffentlichten Seite verfügbar." : "Noch nicht eingerichtet."} Bis dahin bleiben die Daten im Browser-Speicher.</p>`);
     return;
   }
   if(Store.mode === "drive"){
-    el.innerHTML = `<h4>☁️ Google Drive</h4>
+    setHtmlIfChanged(el, `<h4>☁️ Google Drive</h4>
       <p class="planHint">Verbunden mit ${Drive.shared ? "einem geteilten Kochbuch-Ordner" : "deinem Ordner „Kochbuch“"}. Jede Änderung wird gleich gespeichert${Drive.shared ? "" : ", einmal am Tag entsteht ein Backup unter „backups“"}.</p>
-      <div class="syncActions"><button onclick="driveAction('reload')">🔄 Neu laden</button><button class="secondary" onclick="driveAction('leave')">Trennen</button></div>`;
+      <div class="syncActions"><button onclick="driveAction('reload')">🔄 Neu laden</button><button class="secondary" onclick="driveAction('leave')">Trennen</button></div>
+      ${renderCalBlock()}`);
     return;
   }
+  el._html = null;
   el.innerHTML = `<h4>☁️ Google Drive</h4>
     <p class="planHint">Speichert Rezepte, Plan, Einkaufsliste und Verlauf in deinem Google Drive im Ordner „Kochbuch“. Das Kochbuch sieht nur die Dateien, die es selbst angelegt hat.</p>
     <div class="syncActions"><button onclick="driveAction('own')">☁️ Mit Google Drive verbinden</button></div>
@@ -2252,12 +2452,21 @@ async function driveAction(a){
       await Store.reload();
     }
     else if(a === "retry") await Store.flush();
+    else if(a === "calconnect"){ await Cal.connect(); showSyncStatus("Mit Google Kalender verbunden ✓"); }
+    else if(a === "calauth"){ await Drive.signIn(true); await Cal.sync(); }
+    else if(a === "calsync") await Cal.sync();
+    else if(a === "caltimes"){ await Cal.setTimes(document.getElementById("calTime").value, Number(document.getElementById("calDur").value)); showSyncStatus("Gilt für neue Termine ✓"); }
+    else if(a === "caldisconnect"){
+      if(!confirm("Kalender-Abgleich beenden? Der Kalender „Essensplan“ und seine Termine bleiben in Google Kalender.")) return;
+      await Cal.disconnect();
+    }
     else if(a === "leave"){
       if(confirm("Google Drive trennen? Die Daten bleiben in Drive. Hier arbeitest du danach mit dem Browser-Speicher weiter.")) Store.leave();
       return;
     }
   } catch(e){
-    if(Store.mode === "drive") Store.fail(e);
+    if(a.startsWith("cal")){ Cal.error = e.message; Cal.errKind = e.auth ? "auth" : null; }
+    else if(Store.mode === "drive") Store.fail(e);
     showSyncStatus(e.message);
   }
   updateDriveStatus();
