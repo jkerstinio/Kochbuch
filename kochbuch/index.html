@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kochbuch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pantry-900:#1f2e28;
+  --pantry-800:#2b3f37;
+  --card:#fbf6ea;
+  --card-edge:#e9dfc7;
+  --ink:#2a241c;
+  --ink-soft:#6b6353;
+  --paprika:#c1502e;
+  --mustard:#d9a441;
+  --sage:#7a9483;
+  --shadow: 0 10px 30px -12px rgba(31,46,40,0.35);
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:
+    radial-gradient(circle at 20% 0%, #24352d 0%, transparent 55%),
+    var(--pantry-900);
+  color:var(--ink);
+  font-family:'Work Sans', sans-serif;
+  min-height:100vh;
+  padding-bottom:60px;
+}
+header.top{
+  padding:38px 20px 30px;
+  text-align:center;
+  color:#f4ede0;
+  position:relative;
+  overflow:hidden;
+}
+header.top::before{
+  content:"";
+  position:absolute; inset:0;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 26px);
+  pointer-events:none;
+}
+.eyebrow{
+  font-family:'JetBrains Mono', monospace;
+  letter-spacing:0.18em;
+  font-size:12px;
+  text-transform:uppercase;
+  color:var(--mustard);
+  margin-bottom:10px;
+}
+h1.title{
+  font-family:'Kalam', cursive;
+  font-size:clamp(2.2rem, 6vw, 3.4rem);
+  margin:0 0 6px;
+  color:#f4ede0;
+  transform:rotate(-1deg);
+}
+.subtitle{
+  color:#c8d3cb;
+  font-size:15px;
+  max-width:480px;
+  margin:0 auto;
+}
+.search-wrap{
+  max-width:640px;
+  margin:26px auto 0;
+  position:relative;
+  padding:0 20px;
+}
+#search{
+  width:100%;
+  padding:16px 20px 16px 50px;
+  border-radius:14px;
+  border:none;
+  font-size:16px;
+  font-family:'Work Sans', sans-serif;
+  background:#fff;
+  box-shadow:var(--shadow);
+  outline:none;
+}
+.search-wrap svg{
+  position:absolute; left:36px; top:50%; transform:translateY(-50%);
+  width:18px; height:18px; color:var(--ink-soft);
+}
+.search-hint{
+  color:#a9b6ad;
+  font-size:12.5px;
+  margin-top:10px;
+}
+.match-banner{
+  max-width:900px;
+  margin:14px auto 0;
+  padding:0 20px;
+}
+#matchInfo{
+  display:none;
+  background:var(--mustard);
+  color:#241d0e;
+  font-family:'JetBrains Mono', monospace;
+  font-size:13px;
+  padding:10px 16px;
+  border-radius:10px;
+  margin-top:14px;
+}
+main{
+  max-width:980px;
+  margin:20px auto 0;
+  padding:0 18px;
+  position:relative;
+}
+.filters{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  justify-content:center;
+  margin-bottom:26px;
+}
+.chip{
+  font-family:'JetBrains Mono', monospace;
+  font-size:12px;
+  padding:7px 14px;
+  border-radius:999px;
+  background:#f4ede0;
+  border:1px solid var(--card-edge);
+  color:var(--ink-soft);
+  cursor:pointer;
+  user-select:none;
+  transition:all .15s ease;
+}
+.chip.active, .chip:hover{
+  background:var(--paprika);
+  color:#fff8ef;
+  border-color:var(--paprika);
+}
+#grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(240px,1fr));
+  gap:18px;
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--card-edge);
+  border-radius:4px 4px 14px 14px;
+  padding:20px 18px 16px;
+  cursor:pointer;
+  box-shadow:var(--shadow);
+  position:relative;
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.card::before{
+  content:"";
+  position:absolute; top:0; left:16px; right:16px; height:3px;
+  background:repeating-linear-gradient(90deg, var(--card-edge) 0 6px, transparent 6px 11px);
+}
+.card:hover{ transform:translateY(-4px) rotate(-0.3deg); }
+.card .cat{
+  font-family:'JetBrains Mono', monospace;
+  font-size:11px;
+  color:var(--paprika);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+}
+.card h3{
+  font-family:'Fraunces', serif;
+  font-size:1.32rem;
+  margin:6px 0 8px;
+  line-height:1.2;
+}
+.card .meta{
+  font-size:12.5px;
+  color:var(--ink-soft);
+  display:flex;
+  gap:12px;
+}
+.card .snippet{
+  margin-top:10px;
+  font-size:12.5px;
+  color:var(--ink-soft);
+  font-style:italic;
+}
+mark{
+  background:var(--mustard);
+  color:#221b0c;
+  padding:0 2px;
+  border-radius:2px;
+}
+#empty{
+  display:none;
+  text-align:center;
+  color:#dfe6e1;
+  padding:60px 20px;
+  font-family:'JetBrains Mono', monospace;
+}
+
+/* Detail overlay */
+#overlay{
+  position:fixed; inset:0;
+  background:rgba(20,28,24,0.55);
+  display:none;
+  align-items:flex-start;
+  justify-content:center;
+  padding:26px 14px;
+  overflow-y:auto;
+  z-index:50;
+}
+#overlay.show{ display:flex; }
+.sheet{
+  background:var(--card);
+  max-width:640px;
+  width:100%;
+  border-radius:6px;
+  box-shadow:0 30px 60px -20px rgba(0,0,0,0.5);
+  padding:30px 26px 34px;
+  position:relative;
+  margin:20px 0;
+  border:1px solid var(--card-edge);
+}
+.sheet::before{
+  content:"";
+  position:absolute; top:0; left:24px; right:24px; height:4px;
+  background:repeating-linear-gradient(90deg, var(--card-edge) 0 8px, transparent 8px 14px);
+}
+.closeBtn{
+  position:absolute; top:16px; right:18px;
+  background:none; border:none;
+  font-size:22px; color:var(--ink-soft);
+  cursor:pointer;
+  line-height:1;
+}
+.sheet .cat{
+  font-family:'JetBrains Mono', monospace;
+  font-size:12px;
+  color:var(--paprika);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+}
+.sheet h2{
+  font-family:'Fraunces', serif;
+  font-size:2rem;
+  margin:8px 0 4px;
+}
+.note{
+  background:#f3e6c8;
+  border-left:3px solid var(--mustard);
+  padding:10px 14px;
+  font-size:13px;
+  border-radius:0 8px 8px 0;
+  margin:14px 0;
+  color:#5a4a1e;
+}
+.servings-row{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin:18px 0 6px;
+  font-family:'JetBrains Mono', monospace;
+}
+.servings-row button{
+  width:32px;height:32px;
+  border-radius:50%;
+  border:1px solid var(--card-edge);
+  background:#fff;
+  font-size:18px;
+  cursor:pointer;
+  color:var(--paprika);
+}
+.servings-row span{ font-size:14px; color:var(--ink-soft);}
+.sheet h4{
+  font-family:'Fraunces', serif;
+  font-size:1.05rem;
+  margin:22px 0 8px;
+  color:var(--pantry-800);
+  border-bottom:1px dashed var(--card-edge);
+  padding-bottom:6px;
+}
+ul.ing{ list-style:none; padding:0; margin:0; }
+ul.ing li{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:8px 6px;
+  border-bottom:1px dotted var(--card-edge);
+  font-size:14.5px;
+  cursor:pointer;
+  border-radius:6px;
+  transition:background .15s ease;
+}
+ul.ing li:hover{ background:#f4ede0; }
+ul.ing li .ingAddIcon{
+  font-size:13px;
+  color:var(--sage);
+  opacity:0;
+  transition:opacity .15s ease;
+}
+ul.ing li:hover .ingAddIcon{ opacity:1; }
+ul.ing li.added-flash{ background:var(--sage) !important; }
+ul.ing li.added-flash *{ color:#fff8ef !important; }
+ul.ing li .amt{
+  font-family:'JetBrains Mono', monospace;
+  color:var(--paprika);
+  white-space:nowrap;
+  font-size:13.5px;
+}
+.amtWrap{ display:flex; align-items:center; gap:8px; }
+.ingHint{
+  font-size:11.5px;
+  color:var(--ink-soft);
+  margin:4px 0 8px;
+  font-style:italic;
+}
+ol.steps{
+  padding-left:20px;
+  font-size:14.5px;
+  line-height:1.65;
+}
+ol.steps li{ margin-bottom:10px; }
+.sourceline{
+  margin-top:20px;
+  font-size:11.5px;
+  color:var(--ink-soft);
+  font-family:'JetBrains Mono', monospace;
+}
+footer{
+  text-align:center;
+  color:#8a9690;
+  font-family:'JetBrains Mono', monospace;
+  font-size:11.5px;
+  margin-top:50px;
+}
+.lastActivityLine{
+  display:inline-block;
+  margin-top:8px;
+  color:var(--mustard);
+}
+.lastEaten{
+  font-family:'JetBrains Mono', monospace;
+  font-size:11.5px;
+  color:var(--sage);
+  margin-top:8px;
+}
+.lastEaten.stale{ color:var(--paprika); }
+.eatenCount{
+  font-family:'JetBrains Mono', monospace;
+  font-size:11.5px;
+  color:var(--ink-soft);
+  margin-top:4px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.historyToggleBtn{
+  font-family:'JetBrains Mono', monospace;
+  font-size:11px;
+  background:none;
+  border:1px solid var(--card-edge);
+  color:var(--paprika);
+  padding:3px 10px;
+  border-radius:999px;
+  cursor:pointer;
+}
+.historyList{
+  list-style:none;
+  margin:10px 0 0;
+  padding:10px 12px;
+  background:#f4ede0;
+  border-radius:8px;
+  border:1px solid var(--card-edge);
+}
+.historyList li{
+  display:flex;
+  gap:12px;
+  padding:5px 0;
+  border-bottom:1px dotted var(--card-edge);
+  font-family:'JetBrains Mono', monospace;
+  font-size:12.5px;
+}
+.historyList li:last-child{ border-bottom:none; }
+.historyList .histDate{ color:var(--paprika); min-width:78px; }
+.historyList .histWeekday{ color:var(--ink-soft); min-width:80px; }
+.historyList .histAgo{ color:var(--sage); }
+.historyList .histEmpty{
+  color:var(--ink-soft);
+  font-style:italic;
+}
+.tabBar{
+  display:flex;
+  justify-content:center;
+  gap:6px;
+  max-width:600px;
+  margin:0 auto;
+  padding:0 20px;
+  flex-wrap:wrap;
+}
+.tabBtn{
+  font-family:'JetBrains Mono', monospace;
+  font-size:12.5px;
+  padding:10px 18px;
+  border-radius:999px 999px 0 0;
+  background:rgba(255,255,255,0.08);
+  border:none;
+  color:#dfe6e1;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.tabBtn.active{
+  background:var(--card);
+  color:var(--ink);
+}
+.tabBtn .tabBadge{
+  background:var(--paprika);
+  color:#fff8ef;
+  border-radius:999px;
+  font-size:10.5px;
+  padding:1px 7px;
+  font-weight:700;
+}
+.syncBar{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin:0 auto 24px;
+  padding:0 20px;
+}
+.syncBar button, .importBtnLabel{
+  font-family:'JetBrains Mono', monospace;
+  font-size:11.5px;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.15);
+  color:#dfe6e1;
+  padding:6px 14px;
+  border-radius:999px;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+}
+.syncBar button:hover, .importBtnLabel:hover{
+  background:rgba(255,255,255,0.16);
+}
+#syncStatus{
+  font-family:'JetBrains Mono', monospace;
+  font-size:11.5px;
+  color:var(--mustard);
+}
+.syncPanel{
+  position:fixed; inset:0;
+  background:rgba(20,28,24,0.55);
+  display:none;
+  align-items:flex-start;
+  justify-content:center;
+  padding:26px 14px;
+  overflow-y:auto;
+  z-index:60;
+}
+.syncPanel.show{ display:flex; }
+.syncPanelInner{
+  background:var(--card);
+  max-width:520px;
+  width:100%;
+  border-radius:10px;
+  padding:26px;
+  margin:20px 0;
+  border:1px solid var(--card-edge);
+  box-shadow:0 30px 60px -20px rgba(0,0,0,0.5);
+}
+.syncCheckboxes{
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  margin:14px 0 18px;
+  font-size:13.5px;
+}
+.syncCheckboxes label{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  cursor:pointer;
+}
+.syncCheckboxes input{ width:16px; height:16px; }
+.syncActions{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:8px;
+}
+.syncActions button, .syncActions .importBtnLabel{
+  font-family:'JetBrains Mono', monospace;
+  font-size:12.5px;
+  background:var(--mustard);
+  color:#241d0e;
+  border:none;
+  padding:9px 16px;
+  border-radius:8px;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+}
+.syncFolderBlock{
+  margin-top:20px;
+  padding-top:16px;
+  border-top:1px dashed var(--card-edge);
+}
+.syncFolderBlock h4{
+  font-family:'Fraunces', serif;
+  font-size:1rem;
+  margin:0 0 6px;
+}
+.syncFolderBlock:first-of-type{ margin-top:0; padding-top:0; border-top:none; }
+.syncActions button.secondary{
+  background:#f4ede0;
+  color:var(--ink-soft);
+  border:1px solid var(--card-edge);
+}
+.syncActions button:disabled{ opacity:.5; cursor:default; }
+#driveStatus{
+  font-family:'JetBrains Mono', monospace;
+  font-size:11.5px;
+  color:#dfe6e1;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  justify-content:center;
+}
+#driveStatus:empty{ display:none; }
+#driveStatus .bad{ color:#ffb199; font-weight:600; }
+#driveStatus button{ background:var(--paprika); border-color:var(--paprika); color:#fff8ef; }
+.tabSectionHead{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  max-width:900px;
+  margin:0 auto 18px;
+}
+.tabSectionHead h2{
+  font-family:'Fraunces', serif;
+  font-size:1.4rem;
+  color:#f4ede0;
+  margin:0;
+}
+.plannedGrid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(220px,1fr));
+  gap:12px;
+  max-width:900px;
+  margin:0 auto;
+}
+.plannedCard{
+  background:var(--mustard);
+  border-radius:8px;
+  padding:12px 14px;
+  cursor:pointer;
+  position:relative;
+}
+.plannedCard .planDateBig{
+  font-family:'JetBrains Mono', monospace;
+  font-size:11.5px;
+  font-weight:700;
+  color:#241d0e;
+}
+.plannedCard .planTitleBig{
+  font-family:'Fraunces', serif;
+  font-size:1.02rem;
+  margin-top:4px;
+  color:#241d0e;
+}
+.plannedCard .planRemoveBig{
+  position:absolute; top:8px; right:10px;
+  background:none; border:none; cursor:pointer;
+  color:#241d0e; opacity:0.6; font-size:14px;
+}
+.plannedEmpty, .shoppingEmpty{
+  text-align:center;
+  color:#dfe6e1;
+  font-family:'JetBrains Mono', monospace;
+  font-size:13px;
+  padding:40px 20px;
+}
+.sortBar{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:-8px 0 22px;
+}
+.sortChip{
+  font-family:'JetBrains Mono', monospace;
+  font-size:12px;
+  padding:7px 14px;
+  border-radius:999px;
+  background:#f4ede0;
+  border:1px solid var(--card-edge);
+  color:var(--ink-soft);
+  cursor:pointer;
+  user-select:none;
+  transition:all .15s ease;
+}
+.sortChip.active{
+  background:var(--sage);
+  color:#fff8ef;
+  border-color:var(--sage);
+}
+.sortChip:hover{ opacity:0.85; }
+.planToggleBtn{
+  font-family:'JetBrains Mono', monospace;
+  font-size:12.5px;
+  background:var(--mustard);
+  color:#241d0e;
+  border:none;
+  padding:10px 18px;
+  border-radius:999px;
+  cursor:pointer;
+  box-shadow:var(--shadow);
+}
+.shopAddRow{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  max-width:900px;
+  margin:0 auto 14px;
+}
+.shopAddRow input{
+  font-family:'Work Sans', sans-serif;
+  font-size:13.5px;
+  padding:9px 12px;
+  border-radius:8px;
+  border:1px solid var(--card-edge);
+  background:var(--card);
+}
+.shopAddRow input#shopAddAmt{ flex:0 1 140px; }
+.shopAddRow input#shopAddName{ flex:1 1 220px; }
+.shopAddRow button{
+  font-family:'JetBrains Mono', monospace;
+  font-size:12.5px;
+  background:var(--paprika);
+  color:#fff8ef;
+  border:none;
+  padding:9px 16px;
+  border-radius:8px;
+  cursor:pointer;
+}
+.shoppingViewToggle{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  max-width:900px;
+  margin:0 auto 20px;
+}
+.shopClearBtn{
+  margin-left:auto;
+  font-family:'JetBrains Mono', monospace;
+  font-size:12px;
+  padding:7px 14px;
+  border-radius:999px;
+  background:#f4ede0;
+  border:1px solid var(--card-edge);
+  color:var(--ink-soft);
+  cursor:pointer;
+}
+.shoppingGroups{
+  max-width:900px;
+  margin:0 auto;
+}
+.shopGroup{
+  margin-bottom:22px;
+}
+.shopGroup h3{
+  font-family:'Fraunces', serif;
+  font-size:1.1rem;
+  color:#f4ede0;
+  margin:0 0 10px;
+  padding-left:4px;
+}
+.shopItems{
+  list-style:none;
+  padding:0;
+  margin:0;
+  background:var(--card);
+  border-radius:10px;
+  border:1px solid var(--card-edge);
+  overflow:hidden;
+}
+.shopItems li{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:11px 14px;
+  border-bottom:1px solid var(--card-edge);
+  font-size:14px;
+}
+.shopItems li:last-child{ border-bottom:none; }
+.shopItems li.checked{ opacity:0.45; text-decoration:line-through; }
+.shopItems li input[type=checkbox]{ width:17px; height:17px; flex-shrink:0; }
+.shopItems li .shopAmt{
+  font-family:'JetBrains Mono', monospace;
+  color:var(--paprika);
+  min-width:80px;
+  font-size:12.5px;
+}
+.shopItems li .shopName{ flex:1; }
+.shopItems li .shopSource{
+  font-size:11px;
+  color:var(--ink-soft);
+  font-style:italic;
+}
+.shopItems li .shopRemove{
+  background:none; border:none; color:var(--ink-soft);
+  cursor:pointer; font-size:15px;
+}
+.planPanel{
+  position:fixed; inset:0;
+  background:rgba(20,28,24,0.55);
+  display:none;
+  align-items:flex-start;
+  justify-content:center;
+  padding:26px 14px;
+  overflow-y:auto;
+  z-index:60;
+}
+.planPanel.show{ display:flex; }
+.planPanelInner{
+  background:var(--card);
+  max-width:560px;
+  width:100%;
+  border-radius:10px;
+  padding:26px;
+  margin:20px 0;
+  border:1px solid var(--card-edge);
+  box-shadow:0 30px 60px -20px rgba(0,0,0,0.5);
+}
+.planPanelHead{
+  display:flex; justify-content:space-between; align-items:center;
+}
+.planPanelHead h3{
+  font-family:'Fraunces', serif;
+  margin:0;
+  font-size:1.4rem;
+}
+.planHint{
+  font-size:13px;
+  color:var(--ink-soft);
+  margin:10px 0 16px;
+}
+.planAddRow{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.planAddRow select, .planAddRow input{
+  font-family:'Work Sans', sans-serif;
+  font-size:13.5px;
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid var(--card-edge);
+}
+.planAddRow select{ flex:1 1 200px; }
+.planAddRow button{
+  background:var(--paprika);
+  color:#fff8ef;
+  border:none;
+  padding:8px 14px;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:13.5px;
+}
+.planList{ list-style:none; padding:0; margin:0 0 14px; }
+.planList li{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:8px 0;
+  border-bottom:1px dotted var(--card-edge);
+  font-size:13.5px;
+}
+.planList li .planDate{
+  font-family:'JetBrains Mono', monospace;
+  color:var(--paprika);
+  margin-right:10px;
+  white-space:nowrap;
+}
+.planList li button{
+  background:none;
+  border:none;
+  color:var(--ink-soft);
+  cursor:pointer;
+  font-size:16px;
+}
+.planActions{
+  display:flex;
+  gap:10px;
+  margin-bottom:10px;
+}
+.planActions button{
+  font-family:'JetBrains Mono', monospace;
+  font-size:12.5px;
+  padding:9px 14px;
+  border-radius:8px;
+  border:none;
+  cursor:pointer;
+  background:var(--mustard);
+  color:#241d0e;
+}
+.planActions button.secondary{
+  background:#f4ede0;
+  color:var(--ink-soft);
+  border:1px solid var(--card-edge);
+}
+.planTextArea{
+  width:100%;
+  min-height:80px;
+  font-family:'JetBrains Mono', monospace;
+  font-size:12px;
+  border-radius:8px;
+  border:1px solid var(--card-edge);
+  padding:10px;
+  resize:vertical;
+}
+.planQuickBtn{
+  font-family:'JetBrains Mono', monospace;
+  font-size:11px;
+  background:none;
+  border:1px solid var(--card-edge);
+  color:var(--mustard-dark, var(--paprika));
+  padding:3px 10px;
+  border-radius:999px;
+  cursor:pointer;
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important;}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="eyebrow">Rezeptbox · digitalisiert</div>
+  <h1 class="title">Rezeptkiste</h1>
+  <p class="subtitle">Alle Rezepte aus Fotos, Notizen und alten Kochbüchern — durchsuchbar nach jeder einzelnen Zutat.</p>
+  <div class="search-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input id="search" type="text" placeholder="Zutat oder Rezeptname suchen, z. B. „Feta“ oder „Kürbis“ …" autocomplete="off">
+  </div>
+  <div class="match-banner"><div id="matchInfo"></div></div>
+  <div class="search-hint">💡 Tipp: Suche nach „veganes Hack“ zeigt dir sofort alle Rezepte damit. Zutaten im Rezept anklicken, um sie auf die Einkaufsliste zu setzen.</div>
+</header>
+
+<nav class="tabBar" id="tabBar"></nav>
+
+<div class="syncBar">
+  <button id="syncToggleBtn">🔄 Speicher &amp; Sync</button>
+  <span id="driveStatus"></span>
+  <span id="syncStatus"></span>
+</div>
+
+<div id="syncPanel" class="syncPanel">
+  <div class="syncPanelInner">
+    <div class="planPanelHead">
+      <h3>🔄 Speicher &amp; Sync</h3>
+      <button class="closeBtn" onclick="toggleSyncPanel(false)">✕</button>
+    </div>
+
+    <div class="syncFolderBlock" id="driveBlock"></div>
+
+    <div class="syncFolderBlock">
+    <h4>📤 Export &amp; Import</h4>
+    <p class="planHint">Was soll ein- bzw. ausgeschlossen werden? Für's Teilen mit jemandem einfach "Historie" abwählen.</p>
+    <div class="syncCheckboxes">
+      <label><input type="checkbox" id="syncIncRecipes" checked> Rezepte</label>
+      <label><input type="checkbox" id="syncIncPlan" checked> Essensplan</label>
+      <label><input type="checkbox" id="syncIncShopping" checked> Einkaufsliste</label>
+      <label><input type="checkbox" id="syncIncHistory" checked> Historie (persönlich)</label>
+    </div>
+
+    <div class="syncActions">
+      <button id="exportBtn">📤 Exportieren</button>
+      <label class="importBtnLabel">📥 Importieren
+        <input type="file" id="importInput" accept="application/json" hidden>
+      </label>
+    </div>
+    </div>
+
+    <div class="syncFolderBlock">
+      <h4>📁 Mit lokalem Ordner verknüpfen (z. B. OneDrive-Ordner am PC)</h4>
+      <p class="planHint">Nur in Chrome/Edge am Desktop möglich — nicht im Handy-Browser. Einmal verknüpfen, danach reicht "Aktualisieren".</p>
+      <div class="syncActions">
+        <button id="syncFolderBtn" onclick="connectSyncFolder()">🔗 Ordner verknüpfen</button>
+        <button id="syncRefreshBtn" onclick="syncWithFolder()" style="display:none;">🔄 Aktualisieren</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="planPanel" class="planPanel">
+  <div class="planPanelInner">
+    <div class="planPanelHead">
+      <h3>📅 Rezept einplanen</h3>
+      <button class="closeBtn" onclick="togglePlanPanel(false)">✕</button>
+    </div>
+    <p class="planHint">Rezept + Datum wählen, hinzufügen. Taucht danach im Tab "Geplante Rezepte" auf. "Liste kopieren" legt den Plan als Text in die Zwischenablage.</p>
+    <div class="planAddRow">
+      <select id="planRecipeSelect"></select>
+      <input type="date" id="planDateInput">
+      <button onclick="addToPlan()">+ Hinzufügen</button>
+    </div>
+    <div class="planActions">
+      <button onclick="copyPlanText()">📋 Liste kopieren</button>
+      <button class="secondary" onclick="clearPlan()">Plan leeren</button>
+    </div>
+    <textarea id="planTextArea" class="planTextArea" readonly></textarea>
+  </div>
+</div>
+
+<main>
+
+  <section id="tabRecipes" class="tabSection">
+    <div class="filters" id="filters"></div>
+    <div class="sortBar" id="sortBar"></div>
+    <div id="grid"></div>
+    <div id="empty">Kein Rezept mit dieser Zutat gefunden. 🥲</div>
+  </section>
+
+  <section id="tabPlanned" class="tabSection" style="display:none;">
+    <div class="tabSectionHead">
+      <h2>📅 Geplante Rezepte</h2>
+      <button class="planToggleBtn" onclick="togglePlanPanel(true)">+ Rezept einplanen</button>
+    </div>
+    <div id="plannedTabContent"></div>
+  </section>
+
+  <section id="tabShopping" class="tabSection" style="display:none;">
+    <div class="tabSectionHead">
+      <h2>🛒 Einkaufsliste</h2>
+    </div>
+    <div class="shopAddRow">
+      <input type="text" id="shopAddAmt" placeholder="Menge (z. B. 500 g)">
+      <input type="text" id="shopAddName" placeholder="Was brauchst du noch?">
+      <button onclick="addManualShoppingItem()">+ Hinzufügen</button>
+    </div>
+    <div class="shoppingViewToggle">
+      <div class="sortChip" id="shopViewRecipe">Nach Rezept</div>
+      <div class="sortChip" id="shopViewMarket">Supermarkt-Reihenfolge</div>
+      <button class="secondary shopClearBtn" onclick="clearShoppingList()">Liste leeren</button>
+    </div>
+    <div id="shoppingContent"></div>
+  </section>
+
+  <footer><span id="recipeCount"></span> · <a href="../datenschutz.html" style="color:inherit">Datenschutz</a><br><span id="lastActivity" class="lastActivityLine"></span></footer>
+</main>
+
+<div id="overlay">
+  <div class="sheet" id="sheetContent"></div>
+</div>
+
+
+
+<script>
+// Muster-Rezepte: erscheinen nur, solange noch keine eigenen Rezepte geladen sind.
+// Eigene Rezepte kommen über "Importieren" oder aus Google Drive dazu.
+const RECIPES = [
+{
+  id:"muster-tomatennudeln",
+  title:"Muster: Schnelle Tomaten-Nudeln",
+  cat:"Pasta",
+  baseServings:2,
+  servingUnit:"Portionen",
+  ingredients:[
+    {n:"Spaghetti",a:250,u:"g"},
+    {n:"passierte Tomaten",a:400,u:"g"},
+    {n:"Zwiebel",a:1,u:"Stück"},
+    {n:"Knoblauch",a:1,u:"Zehe"},
+    {n:"Olivenöl",a:1,u:"EL"},
+    {n:"Salz",a:1,u:"nach Geschmack"},
+    {n:"Pfeffer",a:1,u:"nach Geschmack"}
+  ],
+  steps:[
+    "Nudeln nach Packungsangabe in Salzwasser kochen.",
+    "Zwiebel und Knoblauch fein würfeln und im Öl glasig dünsten.",
+    "Passierte Tomaten dazugeben, 10 Minuten köcheln lassen, abschmecken und mit den Nudeln mischen."
+  ],
+  note:"Beispielrezept – verschwindet, sobald eigene Rezepte da sind.",
+  source:"Musterrezept"
+},
+{
+  id:"muster-gurkensalat",
+  title:"Muster: Gurkensalat mit Joghurt",
+  cat:"Salat",
+  baseServings:2,
+  servingUnit:"Portionen",
+  ingredients:[
+    {n:"Salatgurke",a:1,u:"Stück"},
+    {n:"Joghurt",a:150,u:"g"},
+    {n:"Zitronensaft",a:1,u:"EL"},
+    {n:"Dill",a:1,u:"nach Bedarf"},
+    {n:"Salz",a:1,u:"nach Geschmack"}
+  ],
+  steps:[
+    "Gurke in dünne Scheiben hobeln.",
+    "Joghurt mit Zitronensaft, Dill und Salz verrühren und unter die Gurken heben."
+  ],
+  note:"Beispielrezept – verschwindet, sobald eigene Rezepte da sind.",
+  source:"Musterrezept"
+}
+];
+
+/* ---------- Zusätzliche Rezepte (per Import/Sync dazugekommen) ---------- */
+const CUSTOM_RECIPES_KEY = "kochbuch_custom_recipes";
+
+function loadCustomRecipes(){
+  try{
+    const raw = localStorage.getItem(CUSTOM_RECIPES_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e){ return []; }
+}
+
+function saveCustomRecipes(list){
+  try{ localStorage.setItem(CUSTOM_RECIPES_KEY, JSON.stringify(list)); } catch(e){}
+  Store.touch("recipes");
+}
+
+// Eigene Rezepte (Import/Drive). Solange es keine gibt, erscheinen die Muster-Rezepte.
+function getAllRecipes(){
+  const own = loadCustomRecipes();
+  return own.length ? own : RECIPES;
+}
+
+let activeCat = "Alle";
+let currentServings = {};
+let sortCategory = "relevance"; // 'relevance' | 'date' | 'count' | 'alpha'
+let dateDir = "desc";   // desc = neueste zuerst, asc = älteste zuerst
+let countDir = "desc";  // desc = max zuerst, asc = min zuerst
+let alphaDir = "asc";   // asc = A→Z, desc = Z→A
+
+const SORT_BUTTONS = [
+  {key:"relevance", label:"Relevanz"},
+  {key:"date", label:"🗓 Datum"},
+  {key:"count", label:"🔁 Anzahl"},
+  {key:"alpha", label:"Name"}
+];
+
+function sortArrow(key){
+  if(key === "date") return dateDir === "desc" ? "↓ neueste" : "↑ älteste";
+  if(key === "count") return countDir === "desc" ? "↓ max" : "↑ min";
+  if(key === "alpha") return alphaDir === "asc" ? "A→Z" : "Z→A";
+  return "";
+}
+
+function renderSortBar(){
+  const wrap = document.getElementById('sortBar');
+  wrap.innerHTML = "";
+  SORT_BUTTONS.forEach(btn=>{
+    const chip = document.createElement('div');
+    const isActive = sortCategory === btn.key;
+    chip.className = "sortChip" + (isActive ? " active" : "");
+    chip.textContent = btn.key === "relevance" ? btn.label : `${btn.label} ${isActive ? sortArrow(btn.key) : ""}`.trim();
+    chip.onclick = ()=>{
+      if(btn.key === "relevance"){
+        sortCategory = "relevance";
+      } else if(sortCategory !== btn.key){
+        sortCategory = btn.key; // erste Aktivierung: Standardrichtung beibehalten
+      } else {
+        // wie ein Lichtschalter: nochmal klicken kippt die Richtung
+        if(btn.key === "date") dateDir = dateDir === "desc" ? "asc" : "desc";
+        if(btn.key === "count") countDir = countDir === "desc" ? "asc" : "desc";
+        if(btn.key === "alpha") alphaDir = alphaDir === "asc" ? "desc" : "asc";
+      }
+      renderSortBar();
+      renderGrid();
+    };
+    wrap.appendChild(chip);
+  });
+}
+
+function norm(s){ return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+
+function jsEscape(s){
+  return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,"&quot;");
+}
+
+function categories(){
+  const set = new Set(getAllRecipes().map(r=>r.cat));
+  return ["Alle", ...Array.from(set).sort()];
+}
+
+function renderFilters(){
+  const wrap = document.getElementById('filters');
+  wrap.innerHTML = "";
+  categories().forEach(cat=>{
+    const chip = document.createElement('div');
+    chip.className = "chip" + (cat===activeCat ? " active":"");
+    chip.textContent = cat;
+    chip.onclick = ()=>{ activeCat = cat; renderFilters(); renderGrid(); };
+    wrap.appendChild(chip);
+  });
+}
+
+function highlight(text, q){
+  if(!q) return text;
+  const idx = norm(text).indexOf(q);
+  if(idx === -1) return text;
+  return text.slice(0,idx) + "<mark>" + text.slice(idx, idx+q.length) + "</mark>" + text.slice(idx+q.length);
+}
+
+function matchesQuery(recipe, q){
+  if(!q) return true;
+  if(norm(recipe.title).includes(q)) return true;
+  return recipe.ingredients.some(i => norm(i.n).includes(q));
+}
+
+function ingredientSnippet(recipe, q){
+  if(!q) return null;
+  const hit = recipe.ingredients.find(i => norm(i.n).includes(q));
+  return hit ? hit.n : null;
+}
+
+function daysAgo(dateStr){
+  if(!dateStr) return null;
+  const d = new Date(dateStr + "T00:00:00");
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  return Math.round((today - d) / 86400000);
+}
+
+function formatDateDE(dateStr){
+  if(!dateStr) return "";
+  const [y,m,d] = dateStr.split("-");
+  return `${d}.${m}.${y}`;
+}
+
+function lastEatenLabel(recipe){
+  const le = getEffectiveLastEaten(recipe);
+  if(!le) return null;
+  const n = daysAgo(le);
+  const dayTxt = n === 0 ? "heute" : (n === 1 ? "vor 1 Tag" : `vor ${n} Tagen`);
+  return `🍽 zuletzt gegessen: ${formatDateDE(le)} (${dayTxt})`;
+}
+
+function sortRecipes(list){
+  const arr = [...list];
+  if(sortCategory === "date"){
+    arr.sort((a,b)=>{
+      const la = getEffectiveLastEaten(a), lb = getEffectiveLastEaten(b);
+      if(!la && !lb) return 0;
+      if(!la) return 1;
+      if(!lb) return -1;
+      return dateDir === "desc" ? lb.localeCompare(la) : la.localeCompare(lb);
+    });
+  } else if(sortCategory === "count"){
+    arr.sort((a,b)=> countDir === "desc" ? getEffectiveEatenCount(b) - getEffectiveEatenCount(a) : getEffectiveEatenCount(a) - getEffectiveEatenCount(b));
+  } else if(sortCategory === "alpha"){
+    arr.sort((a,b)=> alphaDir === "asc" ? a.title.localeCompare(b.title,'de') : b.title.localeCompare(a.title,'de'));
+  }
+  return arr;
+}
+
+function renderGrid(){
+  const q = norm(document.getElementById('search').value.trim());
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  grid.innerHTML = "";
+
+  let filtered = getAllRecipes().filter(r => (activeCat==="Alle" || r.cat===activeCat) && matchesQuery(r,q));
+  filtered = sortRecipes(filtered);
+
+  const matchInfo = document.getElementById('matchInfo');
+  if(q){
+    matchInfo.style.display = "inline-block";
+    matchInfo.textContent = `${filtered.length} Rezept(e) mit „${document.getElementById('search').value.trim()}“`;
+  } else {
+    matchInfo.style.display = "none";
+  }
+
+  empty.style.display = filtered.length === 0 ? "block" : "none";
+  const total = getAllRecipes().length;
+  document.getElementById('recipeCount').textContent = `${total} Rezept${total === 1 ? "" : "e"}`;
+
+  filtered.forEach(r=>{
+    const card = document.createElement('div');
+    card.className = "card";
+    card.onclick = ()=> openDetail(r.id);
+    const snippet = ingredientSnippet(r, q);
+    const leLabel = lastEatenLabel(r);
+    const effLast = getEffectiveLastEaten(r);
+    const stale = effLast && daysAgo(effLast) > 21;
+    const count = getEffectiveEatenCount(r);
+    card.innerHTML = `
+      <div class="cat">${r.cat}</div>
+      <h3>${highlight(r.title, q)}</h3>
+      <div class="meta"><span>🍽 ${r.baseServings} ${r.servingUnit}</span><span>${r.ingredients.length} Zutaten</span></div>
+      ${snippet ? `<div class="snippet">enthält: ${highlight(snippet,q)}</div>` : ""}
+      ${leLabel ? `<div class="lastEaten${stale ? ' stale':''}">${leLabel}</div>` : ""}
+      <div class="eatenCount">🔁 ${count}× gegessen</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+const VAGUE_UNITS = ["nach Geschmack","nach Bedarf"];
+
+function scaleAmount(recipe, ing){
+  const factor = (currentServings[recipe.id] || recipe.baseServings) / recipe.baseServings;
+  const val = ing.a * factor;
+  if(!isFinite(val)) return "";
+  const rounded = Math.round(val*100)/100;
+  return (rounded % 1 === 0) ? rounded.toFixed(0) : rounded.toFixed(1).replace(/\.0$/,"");
+}
+
+function formatAmount(recipe, ing){
+  if(VAGUE_UNITS.includes(ing.u)) return "nach Bedarf";
+  const num = scaleAmount(recipe, ing);
+  return `${num} ${ing.u}`;
+}
+
+function openDetail(id){
+  const r = getAllRecipes().find(x=>x.id===id);
+  if(!r){ showSyncStatus("Rezept nicht gefunden."); return; }
+  currentServings[id] = currentServings[id] || r.baseServings;
+  sheetHistoryOpen = false;
+  renderSheet(r);
+  document.getElementById('overlay').classList.add('show');
+  document.body.style.overflow = "hidden";
+}
+
+function closeDetail(){
+  document.getElementById('overlay').classList.remove('show');
+  document.body.style.overflow = "";
+}
+
+const WEEKDAYS_DE = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+
+function weekdayDE(dateStr){
+  const d = new Date(dateStr + "T00:00:00");
+  return WEEKDAYS_DE[d.getDay()];
+}
+
+let sheetHistoryOpen = false;
+
+function toggleHistoryPanel(id){
+  sheetHistoryOpen = !sheetHistoryOpen;
+  const r = getAllRecipes().find(x=>x.id===id);
+  renderSheet(r);
+}
+
+function renderSheet(r){
+  const sheet = document.getElementById('sheetContent');
+  const servings = currentServings[r.id];
+  const leLabel = lastEatenLabel(r);
+  const count = getEffectiveEatenCount(r);
+  const effHistory = getEffectiveHistory(r);
+  const hasHistory = effHistory.length > 0;
+  const historyRows = hasHistory
+    ? [...effHistory].sort((a,b)=> b.localeCompare(a)).map(d=>{
+        const n = daysAgo(d);
+        const dayTxt = n === 0 ? "heute" : (n === 1 ? "vor 1 Tag" : `vor ${n} Tagen`);
+        return `<li><span class="histDate">${formatDateDE(d)}</span><span class="histWeekday">${weekdayDE(d)}</span><span class="histAgo">${dayTxt}</span></li>`;
+      }).join("")
+    : `<li class="histEmpty">Noch keine Historie erfasst.</li>`;
+  sheet.innerHTML = `
+    <button class="closeBtn" onclick="closeDetail()">✕</button>
+    <div class="cat">${r.cat}</div>
+    <h2>${r.title}</h2>
+    ${leLabel ? `<div class="lastEaten">${leLabel}</div>` : ""}
+    <div class="eatenCount">🔁 ${count}× gegessen
+      <button class="historyToggleBtn" onclick="toggleHistoryPanel('${r.id}')">${sheetHistoryOpen ? "Historie ausblenden" : "📜 Historie anzeigen"}</button>
+      <button class="planQuickBtn" onclick="openPlanForRecipe('${r.id}')">📅 Für Essensplan vormerken</button>
+    </div>
+    ${sheetHistoryOpen ? `<ul class="historyList">${historyRows}</ul>` : ""}
+    ${r.note ? `<div class="note">${r.note}</div>` : ""}
+    <div class="servings-row">
+      <button onclick="changeServings('${r.id}', -1)">–</button>
+      <span id="servingsLabel">${servings} ${r.servingUnit}</span>
+      <button onclick="changeServings('${r.id}', 1)">+</button>
+    </div>
+    <h4>Zutaten</h4>
+    <div class="ingHint">👆 Zutat anklicken, um sie mit der aktuellen Menge auf die Einkaufsliste zu setzen.</div>
+    <ul class="ing" id="ingList">
+      ${r.ingredients.map(i=>{
+        const amt = formatAmount(r,i);
+        return `<li onclick="addToShoppingList('${jsEscape(r.title)}','${jsEscape(i.n)}','${jsEscape(amt)}', this)">
+          <span>${i.n}</span>
+          <span class="amtWrap"><span class="amt">${amt}</span><span class="ingAddIcon">🛒</span></span>
+        </li>`;
+      }).join("")}
+    </ul>
+    <h4>Zubereitung</h4>
+    <ol class="steps">${r.steps.map(s=>`<li>${s}</li>`).join("")}</ol>
+    <div class="sourceline">Quelle: ${r.source}</div>
+  `;
+}
+
+function changeServings(id, delta){
+  const r = getAllRecipes().find(x=>x.id===id);
+  let val = currentServings[id] + delta;
+  if(val < 1) val = 1;
+  currentServings[id] = val;
+  renderSheet(r);
+}
+
+/* ---------- Tabs ---------- */
+let activeTab = "recipes";
+
+const TAB_DEFS = [
+  {key:"recipes", label:"📖 Rezepte"},
+  {key:"planned", label:"📅 Geplant"},
+  {key:"shopping", label:"🛒 Einkaufsliste"}
+];
+
+function renderTabBar(){
+  const bar = document.getElementById('tabBar');
+  const plannedCount = loadPlan().filter(p => p.date >= todayStr()).length;
+  const shoppingCount = loadShoppingList().length;
+  bar.innerHTML = TAB_DEFS.map(t=>{
+    const count = t.key === "planned" ? plannedCount : (t.key === "shopping" ? shoppingCount : 0);
+    return `<button class="tabBtn${activeTab===t.key ? ' active':''}" data-tab="${t.key}">${t.label}${count ? `<span class="tabBadge">${count}</span>` : ""}</button>`;
+  }).join("");
+  bar.querySelectorAll('.tabBtn').forEach(btn=>{
+    btn.onclick = ()=> switchTab(btn.dataset.tab);
+  });
+}
+
+function switchTab(key){
+  activeTab = key;
+  document.getElementById('tabRecipes').style.display = key === "recipes" ? "" : "none";
+  document.getElementById('tabPlanned').style.display = key === "planned" ? "" : "none";
+  document.getElementById('tabShopping').style.display = key === "shopping" ? "" : "none";
+  renderTabBar();
+  if(key === "planned") renderPlannedTab();
+  if(key === "shopping") renderShoppingTab();
+}
+
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+/* ---------- Essensplan (localStorage) ---------- */
+/* ---------- Letzte Änderung (dynamisch: Plan / Einkaufsliste / Rezept) ---------- */
+const ACTIVITY_KEY = "kochbuch_last_activity";
+
+const ACTIVITY_LABELS = {
+  plan:"Essensplan geändert",
+  shopping:"Einkaufsliste bearbeitet",
+  recipe:"Rezept hinzugefügt/bearbeitet",
+  history:"Gericht automatisch als gegessen erfasst"
+};
+
+function loadLastActivity(){
+  try{
+    const raw = localStorage.getItem(ACTIVITY_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e){ return null; }
+}
+
+function recordActivity(type){
+  try{ localStorage.setItem(ACTIVITY_KEY, JSON.stringify({type, ts:new Date().toISOString()})); } catch(e){}
+  renderLastActivity();
+}
+
+function renderLastActivity(){
+  const el = document.getElementById('lastActivity');
+  if(!el) return;
+  const a = loadLastActivity();
+  if(!a){ el.textContent = ""; return; }
+  const label = ACTIVITY_LABELS[a.type] || "Aktualisiert";
+  const d = new Date(a.ts);
+  const dateStr = `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;
+  const timeStr = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  el.textContent = `🕒 Zuletzt geändert: ${label} · ${dateStr}, ${timeStr} Uhr`;
+}
+
+const PLAN_KEY = "kochbuch_essensplan";
+
+/* ---------- Dynamische Historie: geplante Gerichte, deren Datum vorbei ist,
+   wandern automatisch in die "X× gegessen"-Historie ---------- */
+const DYNAMIC_HISTORY_KEY = "kochbuch_dynamic_history";
+
+function loadDynamicHistory(){
+  try{
+    const raw = localStorage.getItem(DYNAMIC_HISTORY_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch(e){ return {}; }
+}
+
+function saveDynamicHistory(obj){
+  try{ localStorage.setItem(DYNAMIC_HISTORY_KEY, JSON.stringify(obj)); } catch(e){}
+  Store.touch("history");
+}
+
+function addDynamicHistoryEntry(recipeId, dateStr){
+  const hist = loadDynamicHistory();
+  if(!hist[recipeId]) hist[recipeId] = [];
+  if(!hist[recipeId].includes(dateStr)) hist[recipeId].push(dateStr);
+  saveDynamicHistory(hist);
+}
+
+function getEffectiveHistory(recipe){
+  const dyn = loadDynamicHistory()[recipe.id] || [];
+  const base = recipe.history || [];
+  return [...base, ...dyn];
+}
+
+function getEffectiveEatenCount(recipe){
+  return getEffectiveHistory(recipe).length;
+}
+
+function getEffectiveLastEaten(recipe){
+  const hist = getEffectiveHistory(recipe);
+  if(hist.length === 0) return null;
+  return hist.reduce((max,d)=> d > max ? d : max, hist[0]);
+}
+
+// Beim Laden: alle Plan-Einträge, deren Datum in der Vergangenheit liegt,
+// automatisch als "gegessen" verbuchen und aus dem Plan entfernen.
+function sweepPastPlanEntries(){
+  const today = todayStr();
+  const plan = loadPlan();
+  const stillUpcoming = [];
+  let changed = false;
+  plan.forEach(p=>{
+    if(p.date < today){
+      addDynamicHistoryEntry(p.recipeId, p.date);
+      changed = true;
+    } else {
+      stillUpcoming.push(p);
+    }
+  });
+  if(changed){
+    savePlan(stillUpcoming);
+    recordActivity('history');
+  }
+  return changed;
+}
+
+function loadPlan(){
+  try{
+    const raw = localStorage.getItem(PLAN_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e){ return []; }
+}
+
+function savePlan(plan){
+  try{ localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); } catch(e){}
+  Store.touch("plan");
+}
+
+function renderPlanRecipeSelect(){
+  const sel = document.getElementById('planRecipeSelect');
+  sel.innerHTML = [...getAllRecipes()].sort((a,b)=>a.title.localeCompare(b.title,'de'))
+    .map(r=>`<option value="${r.id}">${r.title}</option>`).join("");
+}
+
+function renderPlannedTab(){
+  const content = document.getElementById('plannedTabContent');
+  const today = todayStr();
+  const plan = loadPlan().filter(p => p.date >= today).sort((a,b)=> a.date.localeCompare(b.date));
+  if(plan.length === 0){
+    content.innerHTML = `<div class="plannedEmpty">Nichts Geplantes für heute oder die Zukunft. Über "+ Rezept einplanen" geht's los.</div>`;
+    return;
+  }
+  content.innerHTML = `
+    <div class="plannedGrid">
+      ${plan.map(p=>{
+        const n = daysAgo(p.date) * -1;
+        const dayTxt = n === 0 ? "heute" : n === 1 ? "morgen" : `in ${n} Tagen`;
+        return `
+          <div class="plannedCard" onclick="openDetail('${p.recipeId}')">
+            <button class="planRemoveBig" onclick="event.stopPropagation(); removeFromPlan('${p.entryId}');" title="Entfernen">✕</button>
+            <div class="planDateBig">${formatDateDE(p.date)} · ${dayTxt}</div>
+            <div class="planTitleBig">${p.title}</div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function addToPlan(){
+  const sel = document.getElementById('planRecipeSelect');
+  const dateInput = document.getElementById('planDateInput');
+  if(!dateInput.value){ dateInput.focus(); return; }
+  const recipe = getAllRecipes().find(r=>r.id === sel.value);
+  const plan = loadPlan();
+  plan.push({
+    entryId: 'p' + Date.now() + Math.floor(Math.random()*1000),
+    recipeId: recipe.id,
+    title: recipe.title,
+    date: dateInput.value
+  });
+  savePlan(plan);
+  recordActivity('plan');
+  renderTabBar();
+  if(activeTab === "planned") renderPlannedTab();
+  togglePlanPanel(false);
+}
+
+function removeFromPlan(entryId){
+  const plan = loadPlan().filter(p => p.entryId !== entryId);
+  savePlan(plan);
+  recordActivity('plan');
+  renderTabBar();
+  if(activeTab === "planned") renderPlannedTab();
+}
+
+function clearPlan(){
+  savePlan([]);
+  recordActivity('plan');
+  renderTabBar();
+  if(activeTab === "planned") renderPlannedTab();
+  document.getElementById('planTextArea').value = "";
+}
+
+function copyPlanText(){
+  const plan = loadPlan().sort((a,b)=> a.date.localeCompare(b.date));
+  const area = document.getElementById('planTextArea');
+  if(plan.length === 0){
+    area.value = "Noch nichts geplant.";
+    return;
+  }
+  const text = "Essensplan:\n" +
+    plan.map(p => `${formatDateDE(p.date)} – ${p.title}`).join("\n");
+  area.value = text;
+  area.select();
+  try{
+    navigator.clipboard.writeText(text);
+  } catch(e){ /* Zwischenablage evtl. nicht verfügbar, Textfeld ist markiert zum manuellen Kopieren */ }
+}
+
+function togglePlanPanel(show){
+  const panel = document.getElementById('planPanel');
+  if(show === undefined) show = !panel.classList.contains('show');
+  panel.classList.toggle('show', show);
+  if(show){ renderPlanRecipeSelect(); }
+}
+
+function openPlanForRecipe(recipeId){
+  togglePlanPanel(true);
+  document.getElementById('planRecipeSelect').value = recipeId;
+  document.getElementById('planDateInput').focus();
+}
+
+/* ---------- Einkaufsliste (localStorage) ---------- */
+const SHOPPING_KEY = "kochbuch_einkaufsliste";
+let shoppingView = "byRecipe"; // 'byRecipe' | 'bySupermarket'
+
+function loadShoppingList(){
+  try{
+    const raw = localStorage.getItem(SHOPPING_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e){ return []; }
+}
+
+function saveShoppingList(list){
+  try{ localStorage.setItem(SHOPPING_KEY, JSON.stringify(list)); } catch(e){}
+  Store.touch("shopping");
+}
+
+function addToShoppingList(recipeTitle, name, amountText, liEl){
+  const list = loadShoppingList();
+  list.push({
+    id: 'i' + Date.now() + Math.floor(Math.random()*1000),
+    recipeTitle, name, amountText, checked:false
+  });
+  saveShoppingList(list);
+  recordActivity('shopping');
+  renderTabBar();
+  if(liEl){
+    liEl.classList.add('added-flash');
+    setTimeout(()=> liEl.classList.remove('added-flash'), 400);
+  }
+  if(activeTab === "shopping") renderShoppingTab();
+}
+
+function addManualShoppingItem(){
+  const amtInput = document.getElementById('shopAddAmt');
+  const nameInput = document.getElementById('shopAddName');
+  const name = nameInput.value.trim();
+  if(!name){ nameInput.focus(); return; }
+  const amt = amtInput.value.trim();
+  addToShoppingList("Selbst hinzugefügt", name, amt);
+  amtInput.value = "";
+  nameInput.value = "";
+  nameInput.focus();
+}
+
+function removeShoppingItem(id){
+  const list = loadShoppingList().filter(i => i.id !== id);
+  saveShoppingList(list);
+  recordActivity('shopping');
+  renderTabBar();
+  renderShoppingTab();
+}
+
+function toggleShoppingChecked(id){
+  const list = loadShoppingList();
+  const item = list.find(i => i.id === id);
+  if(item) item.checked = !item.checked;
+  saveShoppingList(list);
+  recordActivity('shopping');
+  renderShoppingTab();
+}
+
+function clearShoppingList(){
+  saveShoppingList([]);
+  recordActivity('shopping');
+  renderTabBar();
+  renderShoppingTab();
+}
+
+const SUPERMARKET_ORDER = [
+  "🥬 Obst & Gemüse",
+  "🍞 Brot & Backwaren",
+  "🥩 Fleisch, Fisch & Alternativen",
+  "🧀 Kühlregal (Milch, Käse, Eier)",
+  "🧊 Tiefkühl",
+  "🥫 Trockenwaren, Konserven & Vorrat",
+  "🧂 Gewürze, Öle & Saucen",
+  "🧺 Sonstiges"
+];
+
+function supermarketCategory(name){
+  const n = norm(name);
+  const vegan = n.includes("vegan");
+  if(!vegan && /(hackfleisch|tatar|putenbrust|h[aä]hnchen|rinderhack|schinken|speck|fleischwurst|d[oö]rrfleisch|w[uü]rstchen|gefl[uü]gel|fisch|lachs|kaviar)/.test(n)) return SUPERMARKET_ORDER[2];
+  if(/(tiefk[uü]hl|\btk\b|edamame)/.test(n)) return SUPERMARKET_ORDER[4];
+  if(/(milch|sahne|schmand|joghurt|quark|k[aä]se|butter\b|\bei\b|eier|mascarpone|feta|mozzarella|frischk[aä]se|cr[eè]me|buttermilch|gorgonzola|parmesan|gouda|schmelzk[aä]se)/.test(n)) return SUPERMARKET_ORDER[3];
+  if(/(mehl|zucker|nudeln|spaghetti|penne|farfalle|fusilli|reis|hafer|mais \(konserve\)|bohnen|kichererbsen|linsen|konserve|dose|tomatenmark|passierte tomaten|br[uü]he|panko|semmelbr[oö]sel|hefe(?!flocken)|backpulver|vanillezucker|schokolade|cookies|wraps|br[oö]tchen|tortilla)/.test(n)) return SUPERMARKET_ORDER[5];
+  if(/(salz|pfeffer|paprikapulver|chili|curry|kreuzk[uü]mmel|zimt|muskat|gew[uü]rz|senf|essig|[oö]l\b|honig|ketchup|sojasauce|ajvar|sambal|worcester|hefeflocken)/.test(n)) return SUPERMARKET_ORDER[6];
+  if(/(brot|br[oö]tchen|baguette|toast)/.test(n)) return SUPERMARKET_ORDER[1];
+  if(/(zwiebel|knoblauch|paprika\b|tomate|gurke|salat|kohl|kraut|brokkoli|blumenkohl|k[uü]rbis|karotte|m[oö]hre|lauch|sellerie|pilz|champignon|zitrone|apfel|traube|erdbeere|spargel|petersilie|basilikum|rosmarin|thymian|ingwer|spinat|kartoffel|chilischote|minze)/.test(n)) return SUPERMARKET_ORDER[0];
+  return SUPERMARKET_ORDER[7];
+}
+
+function renderShoppingTab(){
+  document.getElementById('shopViewRecipe').classList.toggle('active', shoppingView === "byRecipe");
+  document.getElementById('shopViewMarket').classList.toggle('active', shoppingView === "bySupermarket");
+  const content = document.getElementById('shoppingContent');
+  const list = loadShoppingList();
+  if(list.length === 0){
+    content.innerHTML = `<div class="shoppingEmpty">Noch leer. Geh in ein Rezept und klick Zutaten an, um sie hier zu sammeln.</div>`;
+    return;
+  }
+
+  let groups = {};
+  if(shoppingView === "byRecipe"){
+    list.forEach(item=>{
+      const key = item.recipeTitle;
+      if(!groups[key]) groups[key] = [];
+      groups[key].push(item);
+    });
+  } else {
+    list.forEach(item=>{
+      const key = supermarketCategory(item.name);
+      if(!groups[key]) groups[key] = [];
+      groups[key].push(item);
+    });
+  }
+
+  const orderedKeys = shoppingView === "bySupermarket"
+    ? SUPERMARKET_ORDER.filter(k => groups[k])
+    : Object.keys(groups).sort((a,b)=> a.localeCompare(b,'de'));
+
+  content.innerHTML = `<div class="shoppingGroups">${orderedKeys.map(key=>`
+    <div class="shopGroup">
+      <h3>${key}</h3>
+      <ul class="shopItems">
+        ${groups[key].map(item=>`
+          <li class="${item.checked ? 'checked':''}">
+            <input type="checkbox" ${item.checked ? 'checked':''} onchange="toggleShoppingChecked('${item.id}')">
+            <span class="shopAmt">${item.amountText}</span>
+            <span class="shopName">${item.name}${shoppingView === "bySupermarket" ? ` <span class="shopSource">(${item.recipeTitle})</span>` : ""}</span>
+            <button class="shopRemove" onclick="removeShoppingItem('${item.id}')" title="Entfernen">✕</button>
+          </li>
+        `).join("")}
+      </ul>
+    </div>
+  `).join("")}</div>`;
+}
+
+document.getElementById('shopViewRecipe').addEventListener('click', ()=>{ shoppingView = "byRecipe"; renderShoppingTab(); });
+document.getElementById('shopAddName').addEventListener('keydown', (e)=>{ if(e.key === "Enter") addManualShoppingItem(); });
+document.getElementById('shopAddAmt').addEventListener('keydown', (e)=>{ if(e.key === "Enter") document.getElementById('shopAddName').focus(); });
+document.getElementById('shopViewMarket').addEventListener('click', ()=>{ shoppingView = "bySupermarket"; renderShoppingTab(); });
+
+document.getElementById('search').addEventListener('input', renderGrid);
+document.getElementById('planPanel').addEventListener('click', (e)=>{
+  if(e.target.id === 'planPanel') togglePlanPanel(false);
+});
+document.getElementById('overlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'overlay') closeDetail();
+});
+document.addEventListener('keydown', (e)=>{ if(e.key === "Escape"){ closeDetail(); togglePlanPanel(false); } });
+
+/* ---------- Export / Import / Ordner-Sync (für OneDrive & Teilen) ---------- */
+function toggleSyncPanel(show){
+  const panel = document.getElementById('syncPanel');
+  if(show === undefined) show = !panel.classList.contains('show');
+  panel.classList.toggle('show', show);
+}
+
+function getSyncOptions(){
+  return {
+    recipes: document.getElementById('syncIncRecipes').checked,
+    plan: document.getElementById('syncIncPlan').checked,
+    shopping: document.getElementById('syncIncShopping').checked,
+    history: document.getElementById('syncIncHistory').checked
+  };
+}
+
+function gatherExportData(options){
+  const data = { exportedAt: new Date().toISOString() };
+  if(options.recipes) data.recipes = getAllRecipes();
+  if(options.plan) data.plan = loadPlan();
+  if(options.shopping) data.shoppingList = loadShoppingList();
+  if(options.history) data.dynamicHistory = loadDynamicHistory();
+  return data;
+}
+
+function mergeById(existing, incoming, idKey){
+  const map = new Map(existing.map(item => [item[idKey], item]));
+  incoming.forEach(item => { if(!map.has(item[idKey])) map.set(item[idKey], item); });
+  return [...map.values()];
+}
+
+function mergeDynamicHistory(existing, incoming){
+  const merged = {...existing};
+  Object.keys(incoming).forEach(recipeId=>{
+    const existingDates = new Set(merged[recipeId] || []);
+    incoming[recipeId].forEach(d => existingDates.add(d));
+    merged[recipeId] = [...existingDates];
+  });
+  return merged;
+}
+
+function mergeRecipes(existingCustom, incoming){
+  const map = new Map(existingCustom.map(r => [r.id, r]));
+  incoming.forEach(r => map.set(r.id, r)); // importierte Version gewinnt bei gleicher id
+  return [...map.values()];
+}
+
+// Führt importierte Daten (aus Datei ODER Ordner-Sync) mit dem lokalen Stand zusammen.
+function mergeImportedData(data){
+  if(data.recipes){
+    saveCustomRecipes(mergeRecipes(loadCustomRecipes(), data.recipes));
+  }
+  if(data.plan){
+    savePlan(mergeById(loadPlan(), data.plan, "entryId"));
+  }
+  if(data.shoppingList){
+    saveShoppingList(mergeById(loadShoppingList(), data.shoppingList, "id"));
+  }
+  if(data.dynamicHistory){
+    saveDynamicHistory(mergeDynamicHistory(loadDynamicHistory(), data.dynamicHistory));
+  }
+  recordActivity('plan');
+  sweepPastPlanEntries();
+  renderTabBar();
+  if(activeTab === "planned") renderPlannedTab();
+  if(activeTab === "shopping") renderShoppingTab();
+  if(activeTab === "recipes"){ renderFilters(); renderGrid(); }
+  renderPlanRecipeSelect();
+}
+
+function exportSyncData(){
+  const options = getSyncOptions();
+  if(!options.recipes && !options.plan && !options.shopping && !options.history){
+    showSyncStatus("Bitte mindestens eine Kategorie auswählen.");
+    return;
+  }
+  const data = gatherExportData(options);
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  const stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+  a.href = url;
+  a.download = `kochbuch-sync-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showSyncStatus(`Exportiert: ${a.download}`);
+}
+
+function importSyncData(file){
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      mergeImportedData(data);
+      showSyncStatus("Importiert & zusammengeführt ✓");
+    } catch(err){
+      showSyncStatus("Import fehlgeschlagen – ungültige Datei");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function showSyncStatus(msg){
+  const el = document.getElementById('syncStatus');
+  el.textContent = msg;
+  setTimeout(()=>{ if(el.textContent === msg) el.textContent = ""; }, 6000);
+}
+
+document.getElementById('syncToggleBtn').addEventListener('click', ()=> toggleSyncPanel());
+document.getElementById('syncPanel').addEventListener('click', (e)=>{
+  if(e.target.id === 'syncPanel') toggleSyncPanel(false);
+});
+document.getElementById('exportBtn').addEventListener('click', exportSyncData);
+document.getElementById('importInput').addEventListener('change', (e)=>{
+  if(e.target.files && e.target.files[0]){
+    importSyncData(e.target.files[0]);
+    e.target.value = "";
+  }
+});
+
+/* ---------- Ordner-Sync per File System Access API (nur Chrome/Edge Desktop) ---------- */
+const FS_SUPPORTED = 'showDirectoryPicker' in window;
+const SYNC_FILENAME = "kochbuch-sync.json";
+let syncFolderHandle = null;
+
+function idbOpen(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open("kochbuchFS", 1);
+    req.onupgradeneeded = ()=> req.result.createObjectStore("handles");
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+async function idbSet(key, value){
+  const db = await idbOpen();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction("handles", "readwrite");
+    tx.objectStore("handles").put(value, key);
+    tx.oncomplete = ()=> resolve();
+    tx.onerror = ()=> reject(tx.error);
+  });
+}
+async function idbGet(key){
+  const db = await idbOpen();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction("handles", "readonly");
+    const req = tx.objectStore("handles").get(key);
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+
+function updateSyncFolderUI(){
+  const btn = document.getElementById('syncFolderBtn');
+  const refreshBtn = document.getElementById('syncRefreshBtn');
+  if(!FS_SUPPORTED){
+    btn.textContent = "🔗 Nicht unterstützt (nur Chrome/Edge Desktop)";
+    btn.disabled = true;
+    refreshBtn.style.display = "none";
+    return;
+  }
+  if(syncFolderHandle){
+    btn.textContent = `🔗 Verknüpft: „${syncFolderHandle.name}“ (neu wählen)`;
+    refreshBtn.style.display = "inline-flex";
+  } else {
+    btn.textContent = "🔗 Ordner verknüpfen";
+    refreshBtn.style.display = "none";
+  }
+}
+
+async function connectSyncFolder(){
+  if(!FS_SUPPORTED){ showSyncStatus("Diese Funktion braucht Chrome oder Edge am Desktop."); return; }
+  try{
+    const handle = await window.showDirectoryPicker();
+    syncFolderHandle = handle;
+    await idbSet('syncFolder', handle);
+    updateSyncFolderUI();
+    showSyncStatus(`Verknüpft mit Ordner „${handle.name}“ — jetzt „Aktualisieren“ klicken.`);
+  } catch(e){ /* Nutzer hat den Dialog abgebrochen */ }
+}
+
+async function tryRestoreSyncFolder(){
+  if(!FS_SUPPORTED){ updateSyncFolderUI(); return; }
+  try{
+    const handle = await idbGet('syncFolder');
+    if(handle){
+      syncFolderHandle = handle;
+    }
+  } catch(e){}
+  updateSyncFolderUI();
+}
+
+async function ensureSyncPermission(){
+  if(!syncFolderHandle) return false;
+  let perm = await syncFolderHandle.queryPermission({mode:'readwrite'});
+  if(perm !== 'granted'){
+    perm = await syncFolderHandle.requestPermission({mode:'readwrite'});
+  }
+  return perm === 'granted';
+}
+
+async function syncWithFolder(){
+  if(!syncFolderHandle) return;
+  const ok = await ensureSyncPermission();
+  if(!ok){ showSyncStatus("Zugriff auf den Ordner wurde nicht erlaubt."); return; }
+  try{
+    let incoming = null;
+    try{
+      const fileHandle = await syncFolderHandle.getFileHandle(SYNC_FILENAME);
+      const file = await fileHandle.getFile();
+      incoming = JSON.parse(await file.text());
+    } catch(e){ /* Datei existiert im Ordner evtl. noch nicht */ }
+
+    if(incoming) mergeImportedData(incoming);
+
+    const dataToWrite = gatherExportData({recipes:true, plan:true, shopping:true, history:true});
+    const fileHandle = await syncFolderHandle.getFileHandle(SYNC_FILENAME, {create:true});
+    const writable = await fileHandle.createWritable();
+    await writable.write(JSON.stringify(dataToWrite, null, 2));
+    await writable.close();
+
+    const timeStr = new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+    showSyncStatus(`Aktualisiert · ${timeStr} Uhr`);
+  } catch(e){
+    showSyncStatus("Sync fehlgeschlagen: " + e.message);
+  }
+}
+
+/* ============================ Speicher: Google Drive ============================ */
+// OAuth-Client der Web-App und API-Key für den Google Picker: beide öffentlich, kein Geheimnis.
+// Berechtigung drive.file: Das Kochbuch sieht nur Dateien, die es selbst angelegt hat oder die im Picker ausgewählt wurden.
+const GDRIVE = { clientId: "", apiKey: "", scope: "https://www.googleapis.com/auth/drive.file" };
+const driveOk = () => !!GDRIVE.clientId && location.protocol === "https:";
+
+// Eine Datei je Bereich. ls = localStorage-Schlüssel, der als Arbeitskopie dient
+const DFILES = {
+  recipes:  { name:"rezepte.json",       ls:CUSTOM_RECIPES_KEY,  empty:[] },
+  plan:     { name:"plan.json",          ls:PLAN_KEY,            empty:[] },
+  shopping: { name:"einkaufsliste.json", ls:SHOPPING_KEY,        empty:[] },
+  history:  { name:"verlauf.json",       ls:DYNAMIC_HISTORY_KEY, empty:{} },
+};
+const DKEYS = Object.keys(DFILES);
+const DFIELDS = "id,name,mimeType,modifiedTime,version,md5Checksum,trashed";
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } };
+const lsSet = (k, v) => { try { if(v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+const escHtml = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const authErr = msg => Object.assign(new Error(msg), { auth:true });
+
+const Drive = {
+  token:null, exp:0, root:null, files:{}, sub:{}, at:0,
+  shared: lsGet("kb-dshared", null), // { folder, ids:{ name:id } } beim zweiten Konto
+  async script(src, ready){
+    if(ready()) return;
+    await new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Google ist nicht erreichbar")); document.head.append(s); });
+  },
+  gis(){ return this.script("https://accounts.google.com/gsi/client", () => window.google?.accounts?.oauth2); },
+  // braucht einen Klick (Popup). Ist die Freigabe schon erteilt, schließt sich das Fenster sofort wieder.
+  async signIn(){
+    await this.gis();
+    return new Promise((res, rej) => {
+      const tc = google.accounts.oauth2.initTokenClient({ client_id: GDRIVE.clientId, scope: GDRIVE.scope,
+        callback: r => {
+          if(r.error) return rej(authErr(r.error_description || r.error));
+          if(!google.accounts.oauth2.hasGrantedAllScopes(r, GDRIVE.scope)) return rej(authErr("Zugriff auf Google Drive wurde nicht erlaubt"));
+          this.token = r.access_token; this.exp = Date.now() + (Number(r.expires_in) - 120) * 1000;
+          try{ sessionStorage.setItem("kb-gtok", JSON.stringify({ t:this.token, e:this.exp })); } catch(e){}
+          res();
+        },
+        error_callback: e => rej(authErr(e?.type === "popup_closed" ? "Anmeldung abgebrochen" : e?.type === "popup_failed_to_open" ? "Popup blockiert – bitte Popups für diese Seite erlauben" : "Anmeldung fehlgeschlagen")) });
+      tc.requestAccessToken();
+    });
+  },
+  restore(){ try{ const o = JSON.parse(sessionStorage.getItem("kb-gtok") || "null"); if(o && o.e > Date.now()){ this.token = o.t; this.exp = o.e; return true; } } catch(e){} return false; },
+  valid(){ return !!this.token && this.exp > Date.now(); },
+  async api(path, opt = {}){
+    if(!this.valid()) throw authErr("Google-Anmeldung abgelaufen");
+    const r = await fetch(path.startsWith("http") ? path : "https://www.googleapis.com/drive/v3/" + path, { ...opt, headers:{ Authorization:"Bearer " + this.token, ...(opt.headers || {}) } });
+    if(r.status === 401){ this.token = null; throw authErr("Google-Anmeldung abgelaufen"); }
+    if(!r.ok) throw new Error("Google Drive " + r.status + ": " + (await r.text()).slice(0, 160));
+    return r;
+  },
+  async list(q){
+    const out = []; let pt = "";
+    do {
+      const r = await (await this.api("files?" + new URLSearchParams({ q: q + " and trashed=false", fields:`nextPageToken,files(${DFIELDS})`, pageSize:1000, ...(pt ? { pageToken:pt } : {}) }))).json();
+      out.push(...r.files); pt = r.nextPageToken;
+    } while(pt);
+    return out;
+  },
+  async mkdir(name, parent, props){
+    const meta = { name, mimeType:"application/vnd.google-apps.folder", ...(parent ? { parents:[parent] } : {}), ...(props ? { appProperties:props } : {}) };
+    return (await (await this.api("files?fields=id", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(meta) })).json()).id;
+  },
+  // Eigener Hauptordner "Kochbuch" (erkennbar am appProperty kb=root) oder der per Picker geöffnete geteilte Ordner
+  async open(){
+    if(this.shared){ this.root = this.shared.folder; await this.refresh(); return; }
+    const id = lsGet("kb-droot", null);
+    if(id){ this.root = id; try{ await this.refresh(); if(Object.keys(this.files).length) return; } catch(e){ if(e.auth) throw e; } }
+    const f = (await this.list("appProperties has { key='kb' and value='root' }"))[0];
+    this.root = f ? f.id : await this.mkdir("Kochbuch", null, { kb:"root" });
+    lsSet("kb-droot", this.root);
+    await this.refresh();
+  },
+  // erst komplett laden, dann tauschen: eine zwischendurch leere Liste ließe write() eine zweite Datei anlegen
+  async refresh(){
+    this.at = Date.now();
+    const files = {};
+    if(this.shared){
+      const metas = await Promise.all(Object.values(this.shared.ids).map(id => this.api(`files/${id}?fields=${DFIELDS}`).then(r => r.json())));
+      for(const m of metas) if(!m.trashed) files[m.name] = m;
+    } else {
+      for(const f of await this.list(`'${this.root}' in parents`)) if(f.mimeType.endsWith("folder")) this.sub[f.name] = f.id; else files[f.name] = f;
+    }
+    this.files = files;
+  },
+  sig: f => f ? f.md5Checksum || String(f.version) : null,
+  async folder(name){ return this.sub[name] ||= await this.mkdir(name, this.root); },
+  async read(name){ const f = this.files[name]; return f ? (await this.api(`files/${f.id}?alt=media`)).text() : null; },
+  async write(name, body){
+    const f = this.files[name], fields = "fields=" + DFIELDS;
+    let r;
+    if(f) r = await this.api(`https://www.googleapis.com/upload/drive/v3/files/${f.id}?uploadType=media&${fields}`, { method:"PATCH", headers:{ "Content-Type":"application/json" }, body });
+    else {
+      const fd = new FormData();
+      fd.append("metadata", new Blob([JSON.stringify({ name, parents:[this.root] })], { type:"application/json" }));
+      fd.append("file", new Blob([body], { type:"application/json" }));
+      r = await this.api(`https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&${fields}`, { method:"POST", body:fd });
+    }
+    const m = await r.json(); this.files[name] = m;
+    if(this.shared && !this.shared.ids[name]){ this.shared.ids[name] = m.id; lsSet("kb-dshared", this.shared); }
+    return m;
+  },
+  // einmal pro Tag: Kopie aller Dateien nach backups/JJJJ-MM-TT, die letzten 30 bleiben
+  async backup(day){
+    const b = await this.folder("backups"), days = await this.list(`'${b}' in parents and mimeType='application/vnd.google-apps.folder'`);
+    if(days.some(d => d.name === day)) return;
+    const d = await this.mkdir(day, b);
+    for(const k of DKEYS){ const f = this.files[DFILES[k].name]; if(f) await this.api(`files/${f.id}/copy?fields=id`, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ name:DFILES[k].name, parents:[d] }) }); }
+    for(const old of days.sort((x, y) => x.name.localeCompare(y.name)).slice(0, Math.max(0, days.length + 1 - 30))) await this.api(`files/${old.id}`, { method:"DELETE" });
+  },
+  // Google Picker: nur darüber bekommt ein zweites Konto mit drive.file Zugriff auf den geteilten Ordner
+  async picker(){
+    await this.script("https://apis.google.com/js/api.js", () => window.gapi);
+    if(!window.google?.picker) await new Promise((res, rej) => gapi.load("picker", { callback:res, onerror:() => rej(new Error("Google Picker ist nicht erreichbar")) }));
+  },
+  pick(view, title, multi){
+    return new Promise((res, rej) => {
+      const b = new google.picker.PickerBuilder().setOAuthToken(this.token).setDeveloperKey(GDRIVE.apiKey)
+        .setAppId(GDRIVE.clientId.split("-")[0]).setOrigin(location.origin).setLocale("de").setTitle(title).addView(view)
+        .setCallback(d => { if(d.action === google.picker.Action.PICKED) res(d.docs); else if(d.action === google.picker.Action.CANCEL) rej(new Error("Auswahl abgebrochen")); });
+      if(multi) b.enableFeature(google.picker.Feature.MULTISELECT_ENABLED);
+      b.build().setVisible(true);
+    });
+  },
+  async openShared(){
+    await this.picker();
+    const want = DKEYS.map(k => DFILES[k].name);
+    const folderView = new google.picker.DocsView(google.picker.ViewId.FOLDERS).setSelectFolderEnabled(true).setIncludeFolders(true).setOwnedByMe(false);
+    const [folder] = await this.pick(folderView, "Geteilten Ordner „Kochbuch“ auswählen");
+    const found = {};
+    // Gibt die Ordner-Auswahl schon Zugriff auf die Dateien darin? Sonst die Dateien einzeln auswählen lassen.
+    try{ for(const f of await this.list(`'${folder.id}' in parents`)) if(want.includes(f.name)) found[f.name] = f.id; } catch(e){ if(e.auth) throw e; }
+    if(want.some(n => !found[n])){
+      const fileView = new google.picker.DocsView(google.picker.ViewId.DOCS).setParent(folder.id).setMode(google.picker.DocsViewMode.LIST);
+      const docs = await this.pick(fileView, "Alle Dateien markieren: " + want.join(", "), true);
+      for(const d of docs) if(want.includes(d.name)) found[d.name] = d.id;
+    }
+    const missing = want.filter(n => !found[n]);
+    if(missing.length) throw new Error("Nicht ausgewählt: " + missing.join(", ") + ". Bitte nochmal öffnen und alle Dateien markieren.");
+    this.shared = { folder:folder.id, ids:found };
+    lsSet("kb-dshared", this.shared);
+  },
+};
+
+const Store = {
+  mode: lsGet("kb-store", null) === "drive" && driveOk() ? "drive" : "local",
+  dirty: new Set(lsGet("kb-ddirty", [])),  // Bereiche mit Änderungen, die noch nicht in Drive sind (übersteht Neuladen)
+  versions: lsGet("kb-dver", {}),          // Stand (MD5) der Drive-Dateien, auf dem die Arbeitskopie beruht
+  loaded:false, timer:null, error:null, errKind:null, lastSaved:null, flushing:false, again:false, backedUp:null,
+  persist(){ lsSet("kb-ddirty", [...this.dirty]); lsSet("kb-dver", this.versions); },
+  serialize(v){ return JSON.stringify(v, null, 1) + "\n"; },
+  localText(k){ return this.serialize(lsGet(DFILES[k].ls, DFILES[k].empty)); },
+  hasLocalData(){ return DKEYS.some(k => { const v = lsGet(DFILES[k].ls, null); return v && (Array.isArray(v) ? v.length : Object.keys(v).length); }); },
+  touch(key){
+    if(this.mode !== "drive") return;
+    this.dirty.add(key); this.persist();
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 400);
+    updateDriveStatus();
+  },
+  async init(){
+    if(this.mode !== "drive") return;
+    if(Drive.restore()){ try{ await this.sync(); } catch(e){ this.fail(e); } }
+    else Drive.gis().catch(() => {});
+    updateDriveStatus();
+  },
+  fail(e){ this.error = e.message; this.errKind = e.auth ? "auth" : e.clash ? "clash" : null; updateDriveStatus(); },
+  // Drive-Stand übernehmen: geänderte Dateien parallel laden. Hat sich eine Datei hier UND in Drive geändert, nicht überschreiben.
+  async sync(){
+    await Drive.open();
+    const texts = await Promise.all(DKEYS.map(k => { const f = Drive.files[DFILES[k].name]; return f && Drive.sig(f) !== this.versions[k] ? Drive.read(DFILES[k].name) : null; }));
+    const clash = [];
+    DKEYS.forEach((k, i) => {
+      const f = Drive.files[DFILES[k].name], t = texts[i];
+      if(!f){ this.dirty.add(k); return; }   // fehlt in Drive: wird angelegt
+      if(t == null) return;                    // unverändert
+      if(this.dirty.has(k)){
+        if(t === this.localText(k)){ this.dirty.delete(k); this.versions[k] = Drive.sig(f); }
+        else clash.push(k);
+        return;
+      }
+      lsSet(DFILES[k].ls, JSON.parse(t)); this.versions[k] = Drive.sig(f);
+    });
+    this.loaded = true; this.persist();
+    if(clash.length){ this.error = "In Google Drive wurde inzwischen etwas geändert"; this.errKind = "clash"; }
+    else { this.error = null; this.errKind = null; }
+    rerenderAll();
+    sweepPastPlanEntries();
+    if(this.dirty.size && !clash.length) await this.flush();
+    updateDriveStatus();
+  },
+  // nie zwei Speichervorgänge gleichzeitig: sonst überholen sich die Antworten und die gemerkte Version stimmt nicht mehr
+  async flush(){
+    if(this.mode !== "drive" || !this.loaded) return;
+    if(this.flushing){ this.again = true; return; }
+    this.flushing = true; updateDriveStatus();
+    try{ await this.flushNow(); } finally {
+      this.flushing = false;
+      if(this.again){ this.again = false; if(this.dirty.size && !this.errKind) await this.flush(); }
+      updateDriveStatus();
+    }
+  },
+  async flushNow(){
+    const keys = [...this.dirty]; this.dirty.clear();
+    if(!keys.length) return;
+    const done = new Set();
+    try{
+      if(!Drive.shared && this.backedUp !== todayStr()){ await Drive.backup(todayStr()); this.backedUp = todayStr(); }
+      // anderes Gerät oder anderes Konto hat inzwischen gespeichert? Dann nicht überschreiben.
+      // verglichen wird der Inhalt (MD5), nicht die Versionsnummer: die zählt Drive auch ohne Inhaltsänderung hoch
+      await Drive.refresh();
+      const clash = [];
+      for(const k of keys){
+        const f = Drive.files[DFILES[k].name];
+        if(f && Drive.sig(f) !== this.versions[k]){
+          if(await Drive.read(DFILES[k].name) === this.localText(k)){ this.versions[k] = Drive.sig(f); done.add(k); }
+          else clash.push(k);
+        }
+      }
+      if(clash.length) throw Object.assign(new Error("In Google Drive wurde inzwischen etwas geändert"), { clash:true });
+      for(const k of keys) if(!done.has(k)){ this.versions[k] = Drive.sig(await Drive.write(DFILES[k].name, this.localText(k))); done.add(k); }
+      this.error = null; this.errKind = null; this.lastSaved = new Date();
+    } catch(e){
+      keys.forEach(k => { if(!done.has(k)) this.dirty.add(k); });
+      this.error = e.message; this.errKind = e.auth ? "auth" : e.clash ? "clash" : null;
+    }
+    this.persist();
+  },
+  // Eigenes Konto: Ordner "Kochbuch" in Drive suchen oder anlegen
+  async connectOwn(){
+    await Drive.signIn();
+    Drive.shared = null; lsSet("kb-dshared", null);
+    await Drive.open();
+    const hasRemote = DKEYS.some(k => Drive.files[DFILES[k].name]);
+    this.versions = {}; this.dirty = new Set();
+    if(!hasRemote) DKEYS.forEach(k => this.dirty.add(k));
+    else if(this.hasLocalData() && confirm("In deinem Google Drive liegen schon Kochbuch-Daten. Mit den Daten von hier ersetzen?\n(Abbrechen = die Daten aus Drive verwenden)")){
+      DKEYS.forEach(k => { const f = Drive.files[DFILES[k].name]; if(f) this.versions[k] = Drive.sig(f); this.dirty.add(k); });
+    }
+    this.mode = "drive"; lsSet("kb-store", "drive");
+    await this.sync();
+  },
+  // Zweites Konto: den freigegebenen Ordner über den Google Picker öffnen
+  async connectShared(){
+    if(this.hasLocalData() && !confirm("Die Daten auf diesem Gerät werden durch die aus dem geteilten Ordner ersetzt. Weiter?")) return;
+    await Drive.signIn();
+    await Drive.openShared();
+    this.versions = {}; this.dirty = new Set();
+    this.mode = "drive"; lsSet("kb-store", "drive");
+    await this.sync();
+  },
+  async reauth(){
+    await Drive.signIn();
+    this.error = null; this.errKind = null;
+    if(!this.loaded) await this.sync(); else if(this.dirty.size) await this.flush();
+  },
+  async reload(){ this.dirty.clear(); this.versions = {}; this.error = null; this.errKind = null; this.persist(); await this.sync(); },
+  leave(){
+    ["kb-store", "kb-dshared", "kb-ddirty", "kb-dver"].forEach(k => lsSet(k, null));
+    try{ sessionStorage.removeItem("kb-gtok"); } catch(e){}
+    location.reload();
+  },
+};
+
+function rerenderAll(){
+  renderFilters(); renderGrid(); renderTabBar(); renderPlanRecipeSelect();
+  if(activeTab === "planned") renderPlannedTab();
+  if(activeTab === "shopping") renderShoppingTab();
+}
+
+function updateDriveStatus(){
+  renderDriveBlock();
+  const el = document.getElementById("driveStatus");
+  if(Store.mode !== "drive"){ el.innerHTML = ""; return; }
+  const where = Drive.shared ? "☁️ Geteilter Ordner" : "☁️ Google Drive";
+  if(!Store.loaded && !Store.error && !Drive.valid()){ el.innerHTML = `${where}: nicht angemeldet <button onclick="driveAction('auth')">Anmelden</button>`; return; }
+  if(Store.error){
+    const btn = Store.errKind === "auth" ? `<button onclick="driveAction('auth')">Neu anmelden</button>`
+      : Store.errKind === "clash" ? `<button onclick="driveAction('reload')">Neu laden</button>`
+      : `<button onclick="driveAction('retry')">Erneut versuchen</button>`;
+    el.innerHTML = `<span class="bad">Nicht gespeichert:</span> ${escHtml(Store.error)} ${btn}`;
+    return;
+  }
+  if(!Store.loaded){ el.textContent = `${where} · lädt …`; return; }
+  if(Store.flushing || Store.dirty.size){ el.textContent = `${where} · speichert …`; return; }
+  const t = Store.lastSaved;
+  el.textContent = where + (t ? ` · gespeichert ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} Uhr` : " · aktuell");
+}
+
+function renderDriveBlock(){
+  const el = document.getElementById("driveBlock");
+  if(!driveOk()){
+    el.innerHTML = `<h4>☁️ Google Drive</h4><p class="planHint">${location.protocol !== "https:" ? "Nur auf der veröffentlichten Seite verfügbar." : "Noch nicht eingerichtet."} Bis dahin bleiben die Daten im Browser-Speicher.</p>`;
+    return;
+  }
+  if(Store.mode === "drive"){
+    el.innerHTML = `<h4>☁️ Google Drive</h4>
+      <p class="planHint">Verbunden mit ${Drive.shared ? "einem geteilten Kochbuch-Ordner" : "deinem Ordner „Kochbuch“"}. Jede Änderung wird gleich gespeichert${Drive.shared ? "" : ", einmal am Tag entsteht ein Backup unter „backups“"}.</p>
+      <div class="syncActions"><button onclick="driveAction('reload')">🔄 Neu laden</button><button class="secondary" onclick="driveAction('leave')">Trennen</button></div>`;
+    return;
+  }
+  el.innerHTML = `<h4>☁️ Google Drive</h4>
+    <p class="planHint">Speichert Rezepte, Plan, Einkaufsliste und Verlauf in deinem Google Drive im Ordner „Kochbuch“. Das Kochbuch sieht nur die Dateien, die es selbst angelegt hat.</p>
+    <div class="syncActions"><button onclick="driveAction('own')">☁️ Mit Google Drive verbinden</button></div>
+    <p class="planHint">Zusammen mit einem zweiten Google-Konto: Den Ordner „Kochbuch“ in Google Drive für das andere Konto freigeben (Bearbeiter). Mit dem anderen Konto dann hier öffnen:</p>
+    <div class="syncActions"><button class="secondary" onclick="driveAction('shared')"${GDRIVE.apiKey ? "" : " disabled"}>📂 Geteilten Ordner öffnen</button></div>`;
+}
+
+async function driveAction(a){
+  try{
+    if(a === "own"){ await Store.connectOwn(); showSyncStatus("Mit Google Drive verbunden ✓"); }
+    else if(a === "shared"){ await Store.connectShared(); if(Store.mode === "drive") showSyncStatus("Geteilten Ordner geöffnet ✓"); }
+    else if(a === "auth") await Store.reauth();
+    else if(a === "reload"){
+      if(Store.dirty.size && !confirm("Daten aus Google Drive neu laden? Deine Änderungen, die noch nicht gespeichert sind, gehen dabei verloren.")) return;
+      await Store.reload();
+    }
+    else if(a === "retry") await Store.flush();
+    else if(a === "leave"){
+      if(confirm("Google Drive trennen? Die Daten bleiben in Drive. Hier arbeitest du danach mit dem Browser-Speicher weiter.")) Store.leave();
+      return;
+    }
+  } catch(e){
+    if(Store.mode === "drive") Store.fail(e);
+    showSyncStatus(e.message);
+  }
+  updateDriveStatus();
+}
+
+// Zurück im Tab (z. B. am Handy): Änderungen vom anderen Gerät oder Konto holen
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState !== "visible" || Store.mode !== "drive" || !Store.loaded || !Drive.valid()) return;
+  if(Store.flushing || Store.dirty.size || Store.error || Date.now() - Drive.at < 20000) return;
+  Store.sync().catch(e => Store.fail(e));
+});
+
+if(Store.mode !== "drive") sweepPastPlanEntries(); // bei Drive erst nach dem Laden
+tryRestoreSyncFolder();
+renderFilters();
+renderSortBar();
+renderGrid();
+renderPlanRecipeSelect();
+renderTabBar();
+renderLastActivity();
+updateDriveStatus();
+Store.init();
+</script>
+</body>
+</html>

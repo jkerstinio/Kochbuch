@@ -1,0 +1,29 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+.claude/
+
+# Alte Version und Reste davon: bleiben lokal, nie auf GitHub
+archiv/
+
+# Persönliche Daten - nie committen
+kochbuch/data/
+backups/
+*.csv
+*.xlsx
+*.xls
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.heic
+*.webp
+
+# Lokale Konfiguration mit Geheimnissen (falls es je eine gibt: config.example.toml committen)
+config.toml
+
+# Persönliche Notizen
+TODO.md
