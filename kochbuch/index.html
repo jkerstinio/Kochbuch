@@ -2355,6 +2355,9 @@ const Cal = {
     if(!this.available()) throw new Error("Der Kalender geht nur mit deinem eigenen Google-Drive-Ordner.");
     await Drive.signIn(true);
     if(!this.hasScope()) throw authErr("Zugriff auf den Kalender wurde nicht erlaubt");
+    // war die Drive-Anmeldung abgelaufen, ist der Ordner noch nicht geladen: erst laden wie bei "Anmelden"
+    if(!Store.loaded || !Drive.root) await Store.sync();
+    if(!Drive.root) throw new Error("Google-Drive-Ordner konnte nicht geladen werden");
     const props = await Drive.rootProps();
     let id = props.kbCal;
     if(id){ try{ await this.api(`calendars/${encodeURIComponent(id)}`); } catch(e){ if(e.auth) throw e; id = null; } }
@@ -2400,7 +2403,8 @@ function updateDriveStatus(){
   const t = Store.lastSaved;
   const saved = Store.flushing || Store.dirty.size ? " · speichert …"
     : t ? ` · gespeichert ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} Uhr` : " · aktuell";
-  const cal = !Cal.enabled() || !Cal.available() ? ""
+  const cal = !Cal.available() ? ""
+    : !Cal.enabled() ? (Cal.error ? ` · <span class="bad">📅 Kalender: ${escHtml(Cal.error)}</span>` : "")
     : Cal.errKind === "auth" ? ` · 📅 <button onclick="driveAction('calauth')">Kalender anmelden</button>`
     : Cal.error ? ` · <span class="bad">📅 Kalender: ${escHtml(Cal.error)}</span> <button onclick="driveAction('calsync')">Erneut</button>`
     : Cal.running ? " · 📅 gleicht ab …" : Cal.lastRun ? " · 📅 abgeglichen" : "";
@@ -2412,7 +2416,7 @@ function setHtmlIfChanged(el, html){ if(el._html !== html){ el._html = html; el.
 function renderCalBlock(){
   if(!Cal.available()) return "";
   if(!Cal.enabled()) return `<h4 style="margin-top:18px">📅 Google Kalender</h4>
-    <p class="planHint">Legt in deinem Google Kalender den Kalender „Essensplan“ an und gleicht ihn mit dem Plan ab, in beide Richtungen: Jeder Termin dort erscheint hier im Plan, jeder Eintrag hier wird dort ein Termin. Das Kochbuch sieht nur diesen einen Kalender.</p>
+    <p class="planHint">Legt in deinem Google Kalender den Kalender „Essensplan“ an und gleicht ihn mit dem Plan ab, in beide Richtungen: Jeder Termin dort erscheint hier im Plan, jeder Eintrag hier wird dort ein Termin. Das Kochbuch sieht nur diesen einen Kalender.${Cal.error ? ` <b>${escHtml(Cal.error)}</b>` : ""}</p>
     <div class="syncActions"><button onclick="driveAction('calconnect')">📅 Mit Google Kalender verbinden</button></div>`;
   return `<h4 style="margin-top:18px">📅 Google Kalender</h4>
     <p class="planHint">Verbunden mit dem Kalender „Essensplan“. Der Abgleich läuft beim Öffnen, beim Zurückkehren in die App und nach jeder Planänderung.${Cal.error ? ` <b>${escHtml(Cal.error)}</b>` : ""}</p>
@@ -2453,7 +2457,7 @@ async function driveAction(a){
     }
     else if(a === "retry") await Store.flush();
     else if(a === "calconnect"){ await Cal.connect(); showSyncStatus("Mit Google Kalender verbunden ✓"); }
-    else if(a === "calauth"){ await Drive.signIn(true); await Cal.sync(); }
+    else if(a === "calauth"){ await Drive.signIn(true); if(!Store.loaded) await Store.sync(); await Cal.sync(); }
     else if(a === "calsync") await Cal.sync();
     else if(a === "caltimes"){ await Cal.setTimes(document.getElementById("calTime").value, Number(document.getElementById("calDur").value)); showSyncStatus("Gilt für neue Termine ✓"); }
     else if(a === "caldisconnect"){
