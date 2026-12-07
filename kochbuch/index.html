@@ -1936,7 +1936,7 @@ async function syncWithFolder(){
 /* ============================ Speicher: Google Drive ============================ */
 // OAuth-Client der Web-App und API-Key für den Google Picker: beide öffentlich, kein Geheimnis.
 // Berechtigung drive.file: Das Kochbuch sieht nur Dateien, die es selbst angelegt hat oder die im Picker ausgewählt wurden.
-const GDRIVE = { clientId: "", apiKey: "", scope: "https://www.googleapis.com/auth/drive.file" };
+const GDRIVE = { clientId: "434957024445-n95144ltbrppc7fpnie1s1udol88t7br.apps.googleusercontent.com", apiKey: "AIzaSyCqD6F6tiKJY1LfhoQRSK1Ku49P6Enshww", scope: "https://www.googleapis.com/auth/drive.file" };
 const driveOk = () => !!GDRIVE.clientId && location.protocol === "https:";
 
 // Eine Datei je Bereich. ls = localStorage-Schlüssel, der als Arbeitskopie dient
