@@ -847,6 +847,23 @@ footer{
   border-radius:999px;
   cursor:pointer;
 }
+.newRecipeRow{ display:flex; justify-content:center; margin:-10px 0 22px; }
+.recEdit label{ display:block; font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.06em; margin:14px 0 4px; }
+.recEdit input, .recEdit textarea{ width:100%; box-sizing:border-box; font:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--card-edge); border-radius:8px; background:#fff; color:inherit; min-width:0; }
+.recEdit textarea{ resize:vertical; min-height:70px; }
+.recEdit .editRow{ display:flex; gap:10px; }
+.recEdit .editRow > div{ flex:1; min-width:0; }
+.recEdit .editRow > div.narrow{ flex:0 0 90px; }
+.ingEditRow{ display:grid; grid-template-columns:70px 110px 1fr 30px; gap:6px; margin-bottom:6px; }
+.ingEditRow button{ border:none; background:none; color:var(--ink-soft); font-size:16px; cursor:pointer; }
+.ingEditHead{ font-size:10px; margin:0 0 4px; }
+.editHint{ font-size:12px; color:var(--ink-soft); margin-top:4px; }
+.editActions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:24px; }
+.editActions button{ font-family:'JetBrains Mono', monospace; font-size:13px; padding:9px 16px; border-radius:999px; border:1px solid var(--card-edge); background:#fff; color:var(--ink); cursor:pointer; }
+.editActions button.primary{ background:var(--paprika); border-color:var(--paprika); color:#fff; }
+.editActions button.danger{ margin-left:auto; color:var(--paprika); }
+.editError{ color:var(--paprika); font-size:13px; margin-top:12px; }
+@media (max-width:520px){ .ingEditRow{ grid-template-columns:56px 84px 1fr 26px; } }
 @media (prefers-reduced-motion: reduce){
   *{transition:none !important;}
 }
@@ -937,6 +954,7 @@ footer{
   <section id="tabRecipes" class="tabSection">
     <div class="filters" id="filters"></div>
     <div class="sortBar" id="sortBar"></div>
+    <div class="newRecipeRow"><button class="chip" onclick="openEditor()">＋ Neues Rezept</button></div>
     <div id="grid"></div>
     <div id="empty">Kein Rezept mit dieser Zutat gefunden. 🥲</div>
   </section>
@@ -1205,10 +1223,10 @@ function renderGrid(){
     const stale = effLast && daysAgo(effLast) > 21;
     const count = getEffectiveEatenCount(r);
     card.innerHTML = `
-      <div class="cat">${r.cat}</div>
-      <h3>${highlight(r.title, q)}</h3>
-      <div class="meta"><span>🍽 ${r.baseServings} ${r.servingUnit}</span><span>${r.ingredients.length} Zutaten</span></div>
-      ${snippet ? `<div class="snippet">enthält: ${highlight(snippet,q)}</div>` : ""}
+      <div class="cat">${escHtml(r.cat)}</div>
+      <h3>${highlight(escHtml(r.title), q)}</h3>
+      <div class="meta"><span>🍽 ${r.baseServings} ${escHtml(r.servingUnit)}</span><span>${r.ingredients.length} Zutaten</span></div>
+      ${snippet ? `<div class="snippet">enthält: ${highlight(escHtml(snippet),q)}</div>` : ""}
       ${leLabel ? `<div class="lastEaten${stale ? ' stale':''}">${leLabel}</div>` : ""}
       <div class="eatenCount">🔁 ${count}× gegessen</div>
     `;
@@ -1243,6 +1261,7 @@ function openDetail(id){
 }
 
 function closeDetail(){
+  editDraft = null;
   document.getElementById('overlay').classList.remove('show');
   document.body.style.overflow = "";
 }
@@ -1278,18 +1297,19 @@ function renderSheet(r){
     : `<li class="histEmpty">Noch keine Historie erfasst.</li>`;
   sheet.innerHTML = `
     <button class="closeBtn" onclick="closeDetail()">✕</button>
-    <div class="cat">${r.cat}</div>
-    <h2>${r.title}</h2>
+    <div class="cat">${escHtml(r.cat)}</div>
+    <h2>${escHtml(r.title)}</h2>
     ${leLabel ? `<div class="lastEaten">${leLabel}</div>` : ""}
     <div class="eatenCount">🔁 ${count}× gegessen
       <button class="historyToggleBtn" onclick="toggleHistoryPanel('${r.id}')">${sheetHistoryOpen ? "Historie ausblenden" : "📜 Historie anzeigen"}</button>
       <button class="planQuickBtn" onclick="openPlanForRecipe('${r.id}')">📅 Für Essensplan vormerken</button>
+      <button class="planQuickBtn" onclick="openEditor('${jsEscape(r.id)}')">✏️ Bearbeiten</button>
     </div>
     ${sheetHistoryOpen ? `<ul class="historyList">${historyRows}</ul>` : ""}
-    ${r.note ? `<div class="note">${r.note}</div>` : ""}
+    ${r.note ? `<div class="note">${escHtml(r.note)}</div>` : ""}
     <div class="servings-row">
       <button onclick="changeServings('${r.id}', -1)">–</button>
-      <span id="servingsLabel">${servings} ${r.servingUnit}</span>
+      <span id="servingsLabel">${servings} ${escHtml(r.servingUnit)}</span>
       <button onclick="changeServings('${r.id}', 1)">+</button>
     </div>
     <h4>Zutaten</h4>
@@ -1298,14 +1318,14 @@ function renderSheet(r){
       ${r.ingredients.map(i=>{
         const amt = formatAmount(r,i);
         return `<li onclick="addToShoppingList('${jsEscape(r.title)}','${jsEscape(i.n)}','${jsEscape(amt)}', this)">
-          <span>${i.n}</span>
-          <span class="amtWrap"><span class="amt">${amt}</span><span class="ingAddIcon">🛒</span></span>
+          <span>${escHtml(i.n)}</span>
+          <span class="amtWrap"><span class="amt">${escHtml(amt)}</span><span class="ingAddIcon">🛒</span></span>
         </li>`;
       }).join("")}
     </ul>
     <h4>Zubereitung</h4>
-    <ol class="steps">${r.steps.map(s=>`<li>${s}</li>`).join("")}</ol>
-    <div class="sourceline">Quelle: ${r.source}</div>
+    <ol class="steps">${r.steps.map(s=>`<li>${escHtml(s)}</li>`).join("")}</ol>
+    ${r.source ? `<div class="sourceline">Quelle: ${escHtml(r.source)}</div>` : ""}
   `;
 }
 
@@ -1315,6 +1335,171 @@ function changeServings(id, delta){
   if(val < 1) val = 1;
   currentServings[id] = val;
   renderSheet(r);
+}
+
+/* ---------- Rezepte anlegen, bearbeiten, löschen ---------- */
+let editDraft = null;
+
+function blankRecipe(){
+  return { id:null, title:"", cat:"", baseServings:2, servingUnit:"Portionen", ingredients:[{n:"",a:"",u:""}], steps:[], note:"", source:"" };
+}
+
+function amountToText(ing){
+  if(VAGUE_UNITS.includes(ing.u) || ing.a === "" || ing.a == null) return "";
+  return String(ing.a).replace(".", ",");
+}
+
+function openEditor(id){
+  const r = id ? getAllRecipes().find(x => x.id === id) : null;
+  if(id && !r){ showSyncStatus("Rezept nicht gefunden."); return; }
+  editDraft = r ? JSON.parse(JSON.stringify(r)) : blankRecipe();
+  editDraft.ingredients = editDraft.ingredients.map(i => ({ n:i.n, u:i.u, a:amountToText(i) }));
+  if(!editDraft.ingredients.length) editDraft.ingredients.push({n:"",a:"",u:""});
+  editDraft.error = "";
+  renderEditor();
+  document.getElementById('overlay').classList.add('show');
+  document.body.style.overflow = "hidden";
+}
+
+function datalist(id, values){
+  return `<datalist id="${id}">${[...new Set(values)].filter(Boolean).sort().map(v => `<option value="${escHtml(v)}">`).join("")}</datalist>`;
+}
+
+function renderEditor(){
+  const d = editDraft, all = getAllRecipes();
+  const isOwn = d.id && loadCustomRecipes().some(r => r.id === d.id);
+  const v = s => escHtml(s == null ? "" : s);
+  document.getElementById('sheetContent').innerHTML = `
+    <button class="closeBtn" onclick="closeDetail()">✕</button>
+    <div class="cat">${d.id ? "Rezept bearbeiten" : "Neues Rezept"}</div>
+    <form class="recEdit" id="recEditForm" onsubmit="event.preventDefault(); saveEditor();">
+      <label for="edTitle">Titel</label>
+      <input id="edTitle" value="${v(d.title)}" required>
+      <div class="editRow">
+        <div><label for="edCat">Kategorie</label><input id="edCat" list="dlCat" value="${v(d.cat)}" placeholder="z. B. Pasta"></div>
+        <div class="narrow"><label for="edServ">Menge</label><input id="edServ" type="number" min="1" step="1" value="${v(d.baseServings)}"></div>
+        <div><label for="edUnit">Einheit</label><input id="edUnit" list="dlServUnit" value="${v(d.servingUnit)}" placeholder="Portionen"></div>
+      </div>
+      <label>Zutaten</label>
+      <div class="ingEditRow ingEditHead"><span>Menge</span><span>Einheit</span><span>Zutat</span><span></span></div>
+      ${d.ingredients.map((i, k) => `
+        <div class="ingEditRow">
+          <input class="edIngA" value="${v(i.a)}" inputmode="decimal" placeholder="–" aria-label="Menge">
+          <input class="edIngU" value="${v(i.u)}" list="dlIngUnit" placeholder="Einheit" aria-label="Einheit">
+          <input class="edIngN" value="${v(i.n)}" placeholder="Zutat" aria-label="Zutat">
+          <button type="button" onclick="editorRemoveIng(${k})" title="Zutat entfernen">✕</button>
+        </div>`).join("")}
+      <button type="button" class="planQuickBtn" onclick="editorAddIng()">＋ Zutat</button>
+      <div class="editHint">Menge leer lassen für „nach Bedarf“. Brüche wie 1/2 gehen auch.</div>
+      <label for="edSteps">Zubereitung</label>
+      <textarea id="edSteps" rows="6" placeholder="Ein Schritt pro Zeile">${v(d.steps.join("\n"))}</textarea>
+      <label for="edNote">Notiz</label>
+      <textarea id="edNote" rows="2">${v(d.note)}</textarea>
+      <label for="edSource">Quelle</label>
+      <input id="edSource" value="${v(d.source)}">
+      ${d.error ? `<div class="editError">${v(d.error)}</div>` : ""}
+      <div class="editActions">
+        <button type="submit" class="primary">Speichern</button>
+        <button type="button" onclick="cancelEditor()">Abbrechen</button>
+        ${isOwn ? `<button type="button" class="danger" onclick="deleteRecipe('${jsEscape(d.id)}')">🗑 Löschen</button>` : ""}
+      </div>
+      ${datalist("dlCat", all.map(r => r.cat))}
+      ${datalist("dlServUnit", ["Portionen", ...all.map(r => r.servingUnit)])}
+      ${datalist("dlIngUnit", ["g","kg","ml","l","EL","TL","Stück","Prise","Dose","Packung","Bund", ...VAGUE_UNITS, ...all.flatMap(r => r.ingredients.map(i => i.u))])}
+    </form>
+  `;
+}
+
+// Formularinhalt in editDraft übernehmen (vor dem Neuzeichnen beim Hinzufügen/Entfernen von Zeilen)
+function readEditor(){
+  const val = id => document.getElementById(id).value;
+  const col = cls => [...document.querySelectorAll('.' + cls)].map(e => e.value);
+  const a = col('edIngA'), u = col('edIngU'), n = col('edIngN');
+  Object.assign(editDraft, {
+    title:val('edTitle'), cat:val('edCat'), baseServings:val('edServ'), servingUnit:val('edUnit'),
+    ingredients:n.map((x, k) => ({ n:x, a:a[k], u:u[k] })),
+    steps:val('edSteps').split("\n"), note:val('edNote'), source:val('edSource')
+  });
+}
+
+function editorAddIng(){
+  readEditor(); editDraft.ingredients.push({n:"",a:"",u:""}); renderEditor();
+  const rows = document.querySelectorAll('.edIngA'); rows[rows.length - 1].focus();
+}
+
+function editorRemoveIng(k){
+  readEditor(); editDraft.ingredients.splice(k, 1);
+  if(!editDraft.ingredients.length) editDraft.ingredients.push({n:"",a:"",u:""});
+  renderEditor();
+}
+
+function parseAmount(txt){
+  const t = String(txt).trim().replace(",", ".");
+  if(!t) return null;
+  const f = t.match(/^(\d+)?\s*(\d+)\/(\d+)$/); // 1/2 oder 1 1/2
+  if(f) return (f[1] ? +f[1] : 0) + (+f[2] / +f[3]);
+  const x = Number(t);
+  return isFinite(x) && x > 0 ? x : NaN;
+}
+
+function newRecipeId(title){
+  const base = norm(title).replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "rezept";
+  const ids = new Set(getAllRecipes().map(r => r.id));
+  let id = base, k = 2;
+  while(ids.has(id)) id = `${base}-${k++}`;
+  return id;
+}
+
+function saveEditor(){
+  readEditor();
+  const d = editDraft, fail = msg => { d.error = msg; renderEditor(); };
+  const title = d.title.trim();
+  if(!title) return fail("Bitte einen Titel eingeben.");
+  const serv = Math.round(Number(String(d.baseServings).replace(",", ".")));
+  if(!(serv >= 1)) return fail("Die Menge (Portionen) muss mindestens 1 sein.");
+  const ingredients = [];
+  for(const i of d.ingredients){
+    const n = i.n.trim(), u = i.u.trim();
+    if(!n) continue;
+    const a = parseAmount(i.a);
+    if(Number.isNaN(a)) return fail(`Menge bei „${n}“ ist keine Zahl.`);
+    if(a === null) ingredients.push({ n, a:1, u: u && !VAGUE_UNITS.includes(u) ? u : "nach Bedarf" });
+    else ingredients.push({ n, a:Math.round(a * 1000) / 1000, u });
+  }
+  const recipe = {
+    id: d.id || newRecipeId(title), title, cat: d.cat.trim() || "Sonstiges",
+    baseServings: serv, servingUnit: d.servingUnit.trim() || "Portionen",
+    ingredients, steps: d.steps.map(s => s.trim()).filter(Boolean),
+    note: d.note.trim(), source: d.source.trim()
+  };
+  const list = loadCustomRecipes(), idx = list.findIndex(r => r.id === recipe.id);
+  if(idx >= 0) list[idx] = recipe; else list.push(recipe);
+  saveCustomRecipes(list);
+  recordActivity("recipe");
+  editDraft = null;
+  currentServings[recipe.id] = recipe.baseServings;
+  rerenderAll();
+  openDetail(recipe.id);
+  showSyncStatus(idx >= 0 ? "Rezept gespeichert." : "Rezept angelegt.");
+}
+
+function cancelEditor(){
+  const id = editDraft && editDraft.id;
+  editDraft = null;
+  if(id && getAllRecipes().some(r => r.id === id)) openDetail(id); else closeDetail();
+}
+
+function deleteRecipe(id){
+  const list = loadCustomRecipes(), r = list.find(x => x.id === id);
+  if(!r) return;
+  if(!confirm(`„${r.title}“ wirklich löschen? Geplante Termine mit diesem Gericht bleiben im Essensplan stehen.`)) return;
+  saveCustomRecipes(list.filter(x => x.id !== id));
+  recordActivity("recipe");
+  delete currentServings[id];
+  editDraft = null;
+  closeDetail();
+  rerenderAll();
+  showSyncStatus("Rezept gelöscht.");
 }
 
 /* ---------- Tabs ---------- */

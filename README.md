@@ -2,7 +2,7 @@
 
 Rezeptsammlung als einzelne HTML-Datei. Läuft komplett im Browser, ohne Server und ohne Konto.
 
-- **`kochbuch/index.html`**: die App. Rezepte nach jeder Zutat durchsuchen, Portionen umrechnen, Essensplan, Einkaufsliste (nach Rezept oder Supermarkt-Reihenfolge) und ein Verlauf, wann was gegessen wurde.
+- **`kochbuch/index.html`**: die App. Rezepte anlegen, bearbeiten und nach jeder Zutat durchsuchen, Portionen umrechnen, Essensplan, Einkaufsliste (nach Rezept oder Supermarkt-Reihenfolge) und ein Verlauf, wann was gegessen wurde.
 
 Speicher, wahlweise:
 
