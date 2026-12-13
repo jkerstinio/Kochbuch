@@ -156,6 +156,8 @@ main{
   position:absolute; top:0; left:16px; right:16px; height:3px;
   background:repeating-linear-gradient(90deg, var(--card-edge) 0 6px, transparent 6px 11px);
 }
+.card.plannedFuture{ background:#fbf0c4; }
+.card.plannedToday{ background:#dcefd2; }
 .card:hover{ transform:translateY(-4px) rotate(-0.3deg); }
 .card .cat{
   font-family:'JetBrains Mono', monospace;
@@ -1265,16 +1267,12 @@ function nextPlannedDates(){
 function sortRecipes(list){
   const arr = [...list];
   if(sortCategory === "date"){
-    // Geplante Rezepte (ab heute) gelten als „neuester“ Stand: bei „neueste“ ganz vorne (nächster Termin zuerst),
-    // bei „älteste“ ganz hinten. So sieht man beim Planen sofort, was schon eingeplant ist.
+    // Eine Zeitachse: geplante Rezepte zählen mit ihrem nächsten Termin (ab heute), alle anderen mit „zuletzt gegessen“.
+    // „neueste“ = spätestes Datum vorne, also zuerst die Zukunft, dann heute, dann die Vergangenheit.
     const planned = nextPlannedDates();
+    const key = r => planned[r.id] || getEffectiveLastEaten(r);
     arr.sort((a,b)=>{
-      const pa = planned[a.id], pb = planned[b.id];
-      if(pa || pb){
-        if(pa && pb) return pa.localeCompare(pb);
-        return (pa ? -1 : 1) * (dateDir === "desc" ? 1 : -1);
-      }
-      const la = getEffectiveLastEaten(a), lb = getEffectiveLastEaten(b);
+      const la = key(a), lb = key(b);
       if(!la && !lb) return 0;
       if(!la) return 1;
       if(!lb) return -1;
@@ -1320,12 +1318,13 @@ function renderGrid(){
     const stale = effLast && daysAgo(effLast) > 21;
     const count = getEffectiveEatenCount(r);
     const plannedOn = plannedMap[r.id];
+    if(plannedOn) card.classList.add(plannedOn === todayStr() ? "plannedToday" : "plannedFuture");
     card.innerHTML = `
       <div class="cat">${escHtml(r.cat)}</div>
       <h3>${highlight(escHtml(r.title), q)}</h3>
       <div class="meta"><span>🍽 ${r.baseServings} ${escHtml(r.servingUnit)}</span><span>${r.ingredients.length} Zutaten</span></div>
       ${snippet ? `<div class="snippet">enthält: ${highlight(escHtml(snippet),q)}</div>` : ""}
-      ${plannedOn ? `<div class="lastEaten plannedMark">📅 geplant: ${formatDateDE(plannedOn)}</div>` : ""}
+      ${plannedOn ? `<div class="lastEaten plannedMark">📅 ${plannedOn === todayStr() ? "heute geplant" : "geplant: " + formatDateDE(plannedOn)}</div>` : ""}
       ${leLabel ? `<div class="lastEaten${stale ? ' stale':''}">${leLabel}</div>` : ""}
       <div class="eatenCount">🔁 ${count}× gegessen</div>
     `;
@@ -2905,7 +2904,8 @@ const Cal = {
   shopFields(p, desc){
     const own = String(desc || "").split(this.SHOP_MARK)[0].trimEnd();
     const s = shopSummary(p);
-    if(!s) return { description:own, colorId:null };
+    // Ohne Einkaufsstatus: Termin nicht anfassen. Nur wenn vorher ein Status drin war, Block und Farbe entfernen.
+    if(!s) return String(desc || "").includes(this.SHOP_MARK) ? { description:own, colorId:null } : { description:String(desc || ""), colorId:undefined };
     const line = x => `${x.n}${x.amt ? " – " + x.amt : ""}`;
     const lines = [
       s.state === "done" ? "Alles eingekauft ✅" : `${s.done.length} von ${s.total} gekauft`,
@@ -2962,7 +2962,10 @@ const Cal = {
       }
       seen.add(p.entryId);
       const sh = this.shopFields(p, ev.description);
-      if((ev.description || "") !== sh.description || (ev.colorId || null) !== sh.colorId) await this.patch(ev.id, sh);
+      const shPatch = {};
+      if((ev.description || "") !== sh.description) shPatch.description = sh.description;
+      if(sh.colorId !== undefined && (ev.colorId || null) !== sh.colorId) shPatch.colorId = sh.colorId;
+      if(Object.keys(shPatch).length) await this.patch(ev.id, shPatch);
       if(p.calId !== ev.id) change(p, { calId:ev.id });
       if(p.date !== date) change(p, { date });
       if(p.title !== title) change(p, { title, recipeId:matchRecipe(title) });
