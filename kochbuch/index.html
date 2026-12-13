@@ -350,6 +350,9 @@ footer{
 }
 .lastEaten.stale{ color:var(--paprika); }
 .lastEaten.plannedMark{ color:var(--sage); font-weight:600; }
+.shopAmpel{ font-size:12.5px; font-weight:600; line-height:1.35; margin:0 26px 6px 0; color:#241d0e; }
+.shopAmpel.open{ color:#9c3418; }
+.shopAmpel.none{ color:#5d5440; font-weight:500; }
 .eatenCount{
   font-family:'JetBrains Mono', monospace;
   font-size:11.5px;
@@ -1269,6 +1272,28 @@ function nextPlannedDates(){
   return map;
 }
 
+// Nächster geplanter Eintrag (ab heute) je Rezept, für die Einkaufs-Ampel an Karte und Detailansicht
+function nextPlannedEntries(){
+  const today = todayStr(), map = {};
+  loadPlan().forEach(p => {
+    if(p.recipeId && p.date >= today && (!map[p.recipeId] || p.date < map[p.recipeId].date)) map[p.recipeId] = p;
+  });
+  return map;
+}
+
+/* Einkaufs-Ampel je geplantem Gericht:
+   🟢 alles eingekauft · 🟡 teilweise gekauft · 🔴 noch nichts gekauft · ⚪ noch nicht auf der Einkaufsliste */
+function shopAmpel(p){
+  const s = p && shopSummary(p);
+  if(!s) return { state:"none", icon:"⚪", text:"Noch nicht auf der Einkaufsliste" };
+  if(s.state === "done") return { state:"done", icon:"🟢", text:"Alles eingekauft", s };
+  return { state:s.state, icon:s.state === "part" ? "🟡" : "🔴", text:"Fehlt noch: " + s.open.map(x => x.n).join(", "), s };
+}
+function ampelHtml(p){
+  const a = shopAmpel(p);
+  return `<div class="shopAmpel ${a.state}">${a.icon} ${escHtml(a.text)}</div>`;
+}
+
 function sortRecipes(list){
   const arr = [...list];
   if(sortCategory === "date"){
@@ -1300,6 +1325,7 @@ function renderGrid(){
   let filtered = getAllRecipes().filter(r => (activeCat==="Alle" || r.cat===activeCat) && matchesQuery(r,q));
   filtered = sortRecipes(filtered);
   const plannedMap = nextPlannedDates();
+  const plannedEntries = nextPlannedEntries();
 
   const matchInfo = document.getElementById('matchInfo');
   if(q){
@@ -1325,6 +1351,7 @@ function renderGrid(){
     const plannedOn = plannedMap[r.id];
     if(plannedOn) card.classList.add(plannedOn === todayStr() ? "plannedToday" : "plannedFuture");
     card.innerHTML = `
+      ${plannedOn ? ampelHtml(plannedEntries[r.id]) : ""}
       <div class="cat">${escHtml(r.cat)}</div>
       <h3>${highlight(escHtml(r.title), q)}</h3>
       <div class="meta"><span>🍽 ${r.baseServings} ${escHtml(r.servingUnit)}</span><span>${r.ingredients.length} Zutaten</span></div>
@@ -1391,6 +1418,7 @@ function renderSheet(r){
   const count = getEffectiveEatenCount(r);
   const effHistory = getEffectiveHistory(r);
   const hasHistory = effHistory.length > 0;
+  const plannedEntry = nextPlannedEntries()[r.id];
   const historyRows = hasHistory
     ? [...effHistory].sort((a,b)=> b.localeCompare(a)).map(d=>{
         const n = daysAgo(d);
@@ -1400,6 +1428,7 @@ function renderSheet(r){
     : `<li class="histEmpty">Noch keine Historie erfasst.</li>`;
   sheet.innerHTML = `
     <button class="closeBtn" onclick="closeDetail()">✕</button>
+    ${plannedEntry ? ampelHtml(plannedEntry) : ""}
     <div class="cat">${escHtml(r.cat)}</div>
     <h2>${escHtml(r.title)}</h2>
     ${leLabel ? `<div class="lastEaten">${leLabel}</div>` : ""}
@@ -1637,6 +1666,7 @@ function switchTab(key){
   document.getElementById('tabShopping').style.display = key === "shopping" ? "" : "none";
   document.getElementById('tabVorrat').style.display = key === "vorrat" ? "" : "none";
   renderTabBar();
+  if(key === "recipes") renderGrid(); // Ampel kann sich auf der Einkaufsliste geändert haben
   if(key === "planned") renderPlannedTab();
   if(key === "shopping") renderShoppingTab();
   if(key === "vorrat") renderVorratTab();
@@ -1812,6 +1842,7 @@ function renderPlannedTab(){
         return `
           <div class="plannedCard${linked ? "" : " free"}"${linked ? ` onclick="openDetail('${jsEscape(p.recipeId)}')"` : ""}>
             <button class="planRemoveBig" onclick="event.stopPropagation(); removeFromPlan('${p.entryId}');" title="Entfernen">✕</button>
+            ${linked ? ampelHtml(p) : ""}
             <div class="planDateBig">${formatDateDE(p.date)} · ${dayTxt}</div>
             <div class="planTitleBig">${escHtml(p.title)}</div>
             ${p.calId ? `<div class="planCalMark">📅 im Kalender</div>` : ""}
@@ -3010,23 +3041,36 @@ const Cal = {
     const sh = this.shopFields(p, "");
     return (await this.api(`calendars/${encodeURIComponent(this.cfg.id)}/events`, this.json({ summary:p.title, ...this.times(p.date), ...(sh.description ? { description:sh.description } : {}), ...(sh.colorId ? { colorId:sh.colorId } : {}), extendedProperties:{ private:{ kbEntry:p.entryId } } }))).json();
   },
-  // Einkaufsstatus im Termin: Farbe (orange = noch nichts gekauft, gelb = teilweise, grün = alles da)
-  // und ein Block in der Beschreibung. Eigener Text oberhalb des Blocks bleibt erhalten.
+  // Einkaufsstatus im Termin: Farbe als Ampel (rot = noch nichts gekauft, gelb = teilweise, grün = alles da)
+  // und ein Block in der Beschreibung. Eigener Text bleibt erhalten.
   SHOP_MARK: "🛒 Einkauf (vom Kochbuch aktualisiert)",
+  // Der Block steht oben in der Beschreibung, die Ampel in der allerersten Zeile; eigener Text folgt unter SHOP_END.
+  // Ältere Termine haben den Block noch unten (ohne SHOP_END): dann ist alles davor eigener Text.
+  SHOP_END: "─── Ende Einkauf ───",
+  shopSplit(desc){
+    const d = String(desc || "");
+    if(d.includes(this.SHOP_END)) return { own:d.slice(d.lastIndexOf(this.SHOP_END) + this.SHOP_END.length).trim(), had:true };
+    if(d.includes(this.SHOP_MARK)) return { own:d.split(this.SHOP_MARK)[0].trim(), had:true };
+    return { own:d, had:false };
+  },
   shopFields(p, desc){
-    const own = String(desc || "").split(this.SHOP_MARK)[0].trimEnd();
+    const { own, had } = this.shopSplit(desc);
     const s = shopSummary(p);
     // Ohne Einkaufsstatus: Termin nicht anfassen. Nur wenn vorher ein Status drin war, Block und Farbe entfernen.
-    if(!s) return String(desc || "").includes(this.SHOP_MARK) ? { description:own, colorId:null } : { description:String(desc || ""), colorId:undefined };
+    if(!s) return had ? { description:own, colorId:null } : { description:String(desc || ""), colorId:undefined };
+    const a = shopAmpel(p);
     const line = x => `${x.n}${x.amt ? " – " + x.amt : ""}`;
     const lines = [
-      s.state === "done" ? "Alles eingekauft ✅" : `${s.done.length} von ${s.total} gekauft`,
-      ...s.done.map(x => "✅ " + line(x)),
+      `${a.icon} ${a.text}`,
+      this.SHOP_MARK,
+      ...(s.state === "done" ? [] : [`${s.done.length} von ${s.total} gekauft`]),
       ...s.open.map(x => "⬜ " + line(x)),
+      ...s.done.map(x => "✅ " + line(x)),
       ...s.del.map(x => `✖ ${x.n} – von der Liste gelöscht`),
       ...(s.vorrat.length ? ["📦 Aus dem Vorrat: " + s.vorrat.join(", ")] : []),
+      this.SHOP_END,
     ];
-    return { description:(own ? own + "\n\n" : "") + this.SHOP_MARK + "\n" + lines.join("\n"), colorId:{ open:"6", part:"5", done:"10" }[s.state] };
+    return { description:lines.join("\n") + (own ? "\n\n" + own : ""), colorId:{ open:"11", part:"5", done:"10" }[s.state] };
   },
   schedule(ms = 1500){ if(!this.enabled() && !this.available()) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), ms); },
   async sync(){
