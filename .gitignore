@@ -27,3 +27,6 @@ config.toml
 
 # Persönliche Notizen
 TODO.md
+
+# App-Icons dürfen ins Repo
+!icons/*.png
