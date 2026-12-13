@@ -344,6 +344,7 @@ footer{
   margin-top:8px;
 }
 .lastEaten.stale{ color:var(--paprika); }
+.lastEaten.plannedMark{ color:var(--sage); font-weight:600; }
 .eatenCount{
   font-family:'JetBrains Mono', monospace;
   font-size:11.5px;
@@ -1253,10 +1254,26 @@ function lastEatenLabel(recipe){
   return `🍽 zuletzt gegessen: ${formatDateDE(le)} (${dayTxt})`;
 }
 
+function nextPlannedDates(){
+  const today = todayStr(), map = {};
+  loadPlan().forEach(p => {
+    if(p.recipeId && p.date >= today && (!map[p.recipeId] || p.date < map[p.recipeId])) map[p.recipeId] = p.date;
+  });
+  return map;
+}
+
 function sortRecipes(list){
   const arr = [...list];
   if(sortCategory === "date"){
+    // Geplante Rezepte (ab heute) gelten als „neuester“ Stand: bei „neueste“ ganz vorne (nächster Termin zuerst),
+    // bei „älteste“ ganz hinten. So sieht man beim Planen sofort, was schon eingeplant ist.
+    const planned = nextPlannedDates();
     arr.sort((a,b)=>{
+      const pa = planned[a.id], pb = planned[b.id];
+      if(pa || pb){
+        if(pa && pb) return pa.localeCompare(pb);
+        return (pa ? -1 : 1) * (dateDir === "desc" ? 1 : -1);
+      }
       const la = getEffectiveLastEaten(a), lb = getEffectiveLastEaten(b);
       if(!la && !lb) return 0;
       if(!la) return 1;
@@ -1279,6 +1296,7 @@ function renderGrid(){
 
   let filtered = getAllRecipes().filter(r => (activeCat==="Alle" || r.cat===activeCat) && matchesQuery(r,q));
   filtered = sortRecipes(filtered);
+  const plannedMap = nextPlannedDates();
 
   const matchInfo = document.getElementById('matchInfo');
   if(q){
@@ -1301,11 +1319,13 @@ function renderGrid(){
     const effLast = getEffectiveLastEaten(r);
     const stale = effLast && daysAgo(effLast) > 21;
     const count = getEffectiveEatenCount(r);
+    const plannedOn = plannedMap[r.id];
     card.innerHTML = `
       <div class="cat">${escHtml(r.cat)}</div>
       <h3>${highlight(escHtml(r.title), q)}</h3>
       <div class="meta"><span>🍽 ${r.baseServings} ${escHtml(r.servingUnit)}</span><span>${r.ingredients.length} Zutaten</span></div>
       ${snippet ? `<div class="snippet">enthält: ${highlight(escHtml(snippet),q)}</div>` : ""}
+      ${plannedOn ? `<div class="lastEaten plannedMark">📅 geplant: ${formatDateDE(plannedOn)}</div>` : ""}
       ${leLabel ? `<div class="lastEaten${stale ? ' stale':''}">${leLabel}</div>` : ""}
       <div class="eatenCount">🔁 ${count}× gegessen</div>
     `;
@@ -1766,6 +1786,7 @@ function renderPlannedTab(){
     return;
   }
   const onList = new Set(loadShoppingList().map(i => i.planEntryId).filter(Boolean));
+  plan.forEach(p => { if(shopSummary(p)) onList.add(p.entryId); });
   const openCount = plan.filter(p => p.recipeId && getAllRecipes().some(r => r.id === p.recipeId) && !onList.has(p.entryId)).length;
   content.innerHTML = `
     ${openCount ? `<div class="plannedActions"><button class="planShopBtn" onclick="addAllPlannedToShopping()">🛒 Alle ${openCount} Gerichte auf die Einkaufsliste</button></div>` : ""}
@@ -1781,7 +1802,7 @@ function renderPlannedTab(){
             <div class="planDateBig">${formatDateDE(p.date)} · ${dayTxt}</div>
             <div class="planTitleBig">${escHtml(p.title)}</div>
             ${p.calId ? `<div class="planCalMark">📅 im Kalender</div>` : ""}
-            ${linked ? `<button class="planShopBtn${added ? " done" : ""}" onclick="event.stopPropagation(); addPlanEntryToShopping('${p.entryId}')">${added ? "✓ Auf der Einkaufsliste" : "🛒 Zutaten auf die Liste"}</button>` : ""}
+            ${linked ? `<button class="planShopBtn${added ? " done" : ""}" onclick="event.stopPropagation(); addPlanEntryToShopping('${p.entryId}')">${shopLabel(p, added)}</button>` : ""}
           </div>
         `;
       }).join("")}
@@ -1792,6 +1813,13 @@ function renderPlannedTab(){
 /* ---------- Geplantes Gericht -> Einkaufsliste ----------
    Alle Zutaten des Rezepts (Grundportionen) kommen auf die Liste. Zutaten, die im Vorrat stehen,
    werden übersprungen, solange genug da ist. Fehlt etwas aus dem Vorrat, kommt ein Auffüll-Eintrag (bis Max). */
+function shopLabel(p, added){
+  const s = shopSummary(p);
+  if(!added || !s) return added ? "✓ Auf der Einkaufsliste" : "🛒 Zutaten auf die Liste";
+  if(s.state === "done") return "✅ Alles eingekauft";
+  return `🛒 ${s.done.length} von ${s.total} gekauft`;
+}
+
 function baseAmountText(recipe, ing){
   if(VAGUE_UNITS.includes(ing.u)) return "nach Bedarf";
   const v = Math.round(ing.a * 100) / 100;
@@ -1806,9 +1834,9 @@ function shoppingItemsForPlanEntry(p, list, vorrat, report){
     const art = findVorrat(ing.n, vorrat);
     if(art){
       const st = vorratStatus(art);
-      if(st === "ok" || st === "warn"){ report.fromStock.add(art.name); return; }
+      if(st === "ok" || st === "warn"){ report.fromStock.add(art.name); (report.perEntry[p.entryId] ||= []).push(art.name); return; }
       const already = list.some(i => i.vorratId === art.id && !i.checked) || items.some(i => i.vorratId === art.id);
-      if(!already) items.push(refillItem(art));
+      if(!already) items.push({ ...refillItem(art), planEntryId:p.entryId });
       report.refill.add(art.name);
       return;
     }
@@ -1822,13 +1850,17 @@ function newShopId(){ return 'i' + Date.now() + Math.floor(Math.random()*1e6); }
 function addPlanEntriesToShopping(entries){
   let list = loadShoppingList();
   const vorrat = loadVorrat();
-  const report = { fromStock:new Set(), refill:new Set() };
+  const report = { fromStock:new Set(), refill:new Set(), perEntry:{} };
   let added = 0;
   entries.forEach(p => {
     const items = shoppingItemsForPlanEntry(p, list, vorrat, report);
     added += items.length; list = [...list, ...items];
   });
+  // neuer Einkaufsstatus je Gericht (auch, was der Vorrat abdeckt), danach die Liste speichern
+  const ids = new Set(entries.map(p => p.entryId));
+  writePlanRaw(loadPlanRaw().map(p => ids.has(p.entryId) && !p.removed ? { ...p, shop:{ items:{}, vorrat:[...new Set(report.perEntry[p.entryId] || [])] } } : p));
   saveShoppingList(list);
+  if(typeof Cal !== "undefined") Cal.schedule();
   recordActivity('shopping');
   renderTabBar();
   if(activeTab === "planned") renderPlannedTab();
@@ -1843,9 +1875,11 @@ function addPlanEntryToShopping(entryId){
   const p = loadPlan().find(x => x.entryId === entryId);
   if(!p) return;
   const existing = loadShoppingList().filter(i => i.planEntryId === entryId);
-  if(existing.length){
-    if(!confirm(`„${p.title}“ steht schon auf der Einkaufsliste. Die Zutaten von der Liste nehmen?\n(Abbrechen = alles so lassen)`)) return;
+  if(existing.length || shopSummary(p)){
+    if(!confirm(`„${p.title}“ wurde schon auf die Einkaufsliste gesetzt. Zutaten von der Liste nehmen und den Einkaufsstatus zurücksetzen?\n(Abbrechen = alles so lassen)`)) return;
     saveShoppingList(loadShoppingList().filter(i => i.planEntryId !== entryId));
+    writePlanRaw(loadPlanRaw().map(x => x.entryId === entryId ? (({ shop, ...rest }) => rest)(x) : x));
+    if(typeof Cal !== "undefined") Cal.schedule();
     recordActivity('shopping'); renderTabBar(); renderPlannedTab();
     showSyncStatus(`„${p.title}“ von der Einkaufsliste genommen.`);
     return;
@@ -1855,6 +1889,7 @@ function addPlanEntryToShopping(entryId){
 
 function addAllPlannedToShopping(){
   const onList = new Set(loadShoppingList().map(i => i.planEntryId).filter(Boolean));
+  loadPlan().forEach(p => { if(shopSummary(p)) onList.add(p.entryId); });
   const entries = loadPlan().filter(p => p.date >= todayStr() && p.recipeId && !onList.has(p.entryId));
   if(entries.length) addPlanEntriesToShopping(entries);
 }
@@ -1938,8 +1973,45 @@ function loadShoppingList(){
 }
 
 function saveShoppingList(list){
+  const prev = loadShoppingList();
   try{ localStorage.setItem(SHOPPING_KEY, JSON.stringify(list)); } catch(e){}
   Store.touch("shopping");
+  trackPlanShop(prev, list);
+}
+
+/* Einkaufsstatus je geplantem Gericht: p.shop = { items:{ <Listen-ID>:{ n, amt, st } }, vorrat:[Namen] }
+   st: offen | gekauft | gelöscht. Bleibt erhalten, wenn die Liste geleert wird (abgehakt = gekauft).
+   Der Kalender-Abgleich schreibt daraus Farbe und Beschreibung des Termins. */
+function trackPlanShop(prev, next){
+  const ids = new Set([...prev, ...next].map(i => i.planEntryId).filter(Boolean));
+  if(!ids.size) return;
+  const raw = loadPlanRaw();
+  let changed = false;
+  raw.forEach(p => {
+    if(p.removed || !ids.has(p.entryId)) return;
+    const shop = { ...(p.shop || {}), items:{ ...(p.shop?.items || {}) } };
+    const now = new Set();
+    next.filter(i => i.planEntryId === p.entryId).forEach(i => {
+      now.add(i.id);
+      shop.items[i.id] = { n:i.name, amt:i.amountText || "", st:i.checked ? "gekauft" : "offen" };
+    });
+    prev.filter(i => i.planEntryId === p.entryId && !now.has(i.id)).forEach(i => {
+      shop.items[i.id] = { n:i.name, amt:i.amountText || "", st:i.checked ? "gekauft" : "gelöscht" };
+    });
+    if(JSON.stringify(shop) !== JSON.stringify(p.shop || null)){ p.shop = shop; changed = true; }
+  });
+  if(changed){ writePlanRaw(raw); if(typeof Cal !== "undefined") Cal.schedule(); }
+}
+
+function shopSummary(p){
+  const s = p.shop;
+  if(!s) return null;
+  const it = Object.values(s.items || {});
+  const open = it.filter(x => x.st === "offen"), done = it.filter(x => x.st === "gekauft"), del = it.filter(x => x.st === "gelöscht");
+  const vorrat = s.vorrat || [];
+  if(!it.length && !vorrat.length) return null;
+  const state = open.length === 0 ? "done" : done.length ? "part" : "open";
+  return { open, done, del, vorrat, state, total:open.length + done.length };
 }
 
 function addToShoppingList(recipeTitle, name, amountText, liEl){
@@ -2824,7 +2896,25 @@ const Cal = {
     return { start:{ dateTime:`${date}T${hm(h * 60 + m)}`, timeZone:CAL_TZ }, end:{ dateTime:`${addDays(date, Math.floor(end / 1440))}T${hm(end % 1440)}`, timeZone:CAL_TZ } };
   },
   async insert(p){
-    return (await this.api(`calendars/${encodeURIComponent(this.cfg.id)}/events`, this.json({ summary:p.title, ...this.times(p.date), extendedProperties:{ private:{ kbEntry:p.entryId } } }))).json();
+    const sh = this.shopFields(p, "");
+    return (await this.api(`calendars/${encodeURIComponent(this.cfg.id)}/events`, this.json({ summary:p.title, ...this.times(p.date), ...(sh.description ? { description:sh.description } : {}), ...(sh.colorId ? { colorId:sh.colorId } : {}), extendedProperties:{ private:{ kbEntry:p.entryId } } }))).json();
+  },
+  // Einkaufsstatus im Termin: Farbe (orange = noch nichts gekauft, gelb = teilweise, grün = alles da)
+  // und ein Block in der Beschreibung. Eigener Text oberhalb des Blocks bleibt erhalten.
+  SHOP_MARK: "🛒 Einkauf (vom Kochbuch aktualisiert)",
+  shopFields(p, desc){
+    const own = String(desc || "").split(this.SHOP_MARK)[0].trimEnd();
+    const s = shopSummary(p);
+    if(!s) return { description:own, colorId:null };
+    const line = x => `${x.n}${x.amt ? " – " + x.amt : ""}`;
+    const lines = [
+      s.state === "done" ? "Alles eingekauft ✅" : `${s.done.length} von ${s.total} gekauft`,
+      ...s.done.map(x => "✅ " + line(x)),
+      ...s.open.map(x => "⬜ " + line(x)),
+      ...s.del.map(x => `✖ ${x.n} – von der Liste gelöscht`),
+      ...(s.vorrat.length ? ["📦 Aus dem Vorrat: " + s.vorrat.join(", ")] : []),
+    ];
+    return { description:(own ? own + "\n\n" : "") + this.SHOP_MARK + "\n" + lines.join("\n"), colorId:{ open:"6", part:"5", done:"10" }[s.state] };
   },
   schedule(ms = 1500){ if(!this.enabled() && !this.available()) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), ms); },
   async sync(){
@@ -2871,6 +2961,8 @@ const Cal = {
         byId.set(p.entryId, p); adds.push(p);
       }
       seen.add(p.entryId);
+      const sh = this.shopFields(p, ev.description);
+      if((ev.description || "") !== sh.description || (ev.colorId || null) !== sh.colorId) await this.patch(ev.id, sh);
       if(p.calId !== ev.id) change(p, { calId:ev.id });
       if(p.date !== date) change(p, { date });
       if(p.title !== title) change(p, { title, recipeId:matchRecipe(title) });
