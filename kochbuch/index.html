@@ -741,6 +741,8 @@ footer{
   padding:6px 12px; cursor:pointer;
 }
 .planShopBtn.done{ background:rgba(36,29,14,0.18); color:#241d0e; }
+.planCookBtn{ margin-left:6px; background:var(--sage); }
+.planCookBtn.done{ background:rgba(36,29,14,0.18); color:#241d0e; }
 .plannedActions{ max-width:900px; margin:0 auto 14px; display:flex; gap:8px; flex-wrap:wrap; }
 .shopItems li .shopVorratBtn{
   background:none; border:1px solid var(--card-edge); border-radius:6px;
@@ -1401,6 +1403,7 @@ function renderSheet(r){
     <div class="eatenCount">🔁 ${count}× gegessen
       <button class="historyToggleBtn" onclick="toggleHistoryPanel('${r.id}')">${sheetHistoryOpen ? "Historie ausblenden" : "📜 Historie anzeigen"}</button>
       <button class="planQuickBtn" onclick="openPlanForRecipe('${r.id}')">📅 Für Essensplan vormerken</button>
+      <button class="planQuickBtn" onclick="cookRecipeToday('${jsEscape(r.id)}')">🍳 Heute gekocht</button>
       <button class="planQuickBtn" onclick="openEditor('${jsEscape(r.id)}')">✏️ Bearbeiten</button>
     </div>
     ${sheetHistoryOpen ? `<ul class="historyList">${historyRows}</ul>` : ""}
@@ -1701,6 +1704,14 @@ function addDynamicHistoryEntry(recipeId, dateStr){
   saveDynamicHistory(hist);
 }
 
+function removeDynamicHistoryEntry(recipeId, dateStr){
+  const hist = loadDynamicHistory();
+  if(!hist[recipeId]) return;
+  hist[recipeId] = hist[recipeId].filter(d => d !== dateStr);
+  if(!hist[recipeId].length) delete hist[recipeId];
+  saveDynamicHistory(hist);
+}
+
 function getEffectiveHistory(recipe){
   const dyn = loadDynamicHistory()[recipe.id] || [];
   const base = recipe.history || [];
@@ -1726,7 +1737,7 @@ function sweepPastPlanEntries(){
   let changed = false;
   plan.forEach(p=>{
     if(p.date < today){
-      if(p.recipeId) addDynamicHistoryEntry(p.recipeId, p.date); // freie Kalender-Einträge zählen nicht
+      if(p.recipeId && !p.cooked) addDynamicHistoryEntry(p.recipeId, p.date); // freie Kalender-Einträge zählen nicht; „Gekocht“ hat schon eingetragen
       changed = true;
     } else {
       stillUpcoming.push(p);
@@ -1802,6 +1813,7 @@ function renderPlannedTab(){
             <div class="planTitleBig">${escHtml(p.title)}</div>
             ${p.calId ? `<div class="planCalMark">📅 im Kalender</div>` : ""}
             ${linked ? `<button class="planShopBtn${added ? " done" : ""}" onclick="event.stopPropagation(); addPlanEntryToShopping('${p.entryId}')">${shopLabel(p, added)}</button>` : ""}
+            ${linked ? `<button class="planShopBtn planCookBtn${p.cooked ? " done" : ""}" onclick="event.stopPropagation(); ${p.cooked ? `undoCooked('${p.entryId}')` : `cookPlanEntry('${p.entryId}')`}">${p.cooked ? "✓ Gekocht" : "🍳 Gekocht"}</button>` : ""}
           </div>
         `;
       }).join("")}
@@ -1891,6 +1903,103 @@ function addAllPlannedToShopping(){
   loadPlan().forEach(p => { if(shopSummary(p)) onList.add(p.entryId); });
   const entries = loadPlan().filter(p => p.date >= todayStr() && p.recipeId && !onList.has(p.entryId));
   if(entries.length) addPlanEntriesToShopping(entries);
+}
+
+/* ---------- „Gekocht“: Vorrat abbuchen ----------
+   Pro Zutat mit passendem Vorratsartikel: gleiche Einheit -> Rezeptmenge (Grundportionen) abziehen,
+   andere Einheit (z. B. Rezept 500 g, Vorrat in Packungen) -> 1 Einheit des Artikels. „nach Bedarf“-Zutaten
+   werden nicht abgebucht. Was danach leer oder unter Minimum ist, kommt auf die Einkaufsliste. */
+function unitKey(u){ return norm(u).replace(/\.$/, "").trim(); }
+
+function cookDeductions(recipe, vorrat){
+  const per = new Map();
+  recipe.ingredients.forEach(ing => {
+    if(VAGUE_UNITS.includes(ing.u)) return;
+    const art = findVorrat(ing.n, vorrat);
+    if(!art) return;
+    const same = unitKey(ing.u) === unitKey(art.unit || "") && ing.a > 0;
+    const prev = per.get(art.id);
+    if(same) per.set(art.id, { art, qty:roundQty((prev && prev.same ? prev.qty : 0) + ing.a), same:true });
+    else if(!prev) per.set(art.id, { art, qty:1, same:false });
+  });
+  return [...per.values()];
+}
+
+// Bucht ab, setzt Fehlendes auf die Liste. Gibt [{id, qty}] (tatsächlich abgezogen) für „Rückgängig“ zurück, oder null bei Abbruch.
+function cookAndDeduct(recipe, label){
+  const vorrat = loadVorrat(), ded = cookDeductions(recipe, vorrat);
+  const lines = ded.map(d => `• ${d.art.name}: −${fmtQty(d.qty)} ${d.art.unit || ""}`.trim());
+  const msg = ded.length
+    ? `„${recipe.title}“ ${label}?\n\nAus dem Vorrat abbuchen:\n${lines.join("\n")}`
+    : `„${recipe.title}“ ${label}?\n\nKeine Zutat steht im Vorrat, es wird nichts abgebucht.`;
+  if(!confirm(msg)) return null;
+  const used = [];
+  ded.forEach(d => {
+    const a = vorrat.find(v => v.id === d.art.id);
+    const take = roundQty(Math.min(a.stock || 0, d.qty));
+    a.stock = roundQty((a.stock || 0) - take);
+    used.push({ id:a.id, qty:take });
+  });
+  if(ded.length) saveVorrat(vorrat);
+  // Auffüllen: was jetzt fehlt und nicht schon offen auf der Liste steht
+  let list = loadShoppingList();
+  const refill = [];
+  ded.forEach(d => {
+    const a = vorrat.find(v => v.id === d.art.id);
+    if(!["empty","low"].includes(vorratStatus(a))) return;
+    if(list.some(i => i.vorratId === a.id && !i.checked)) return;
+    list.push(refillItem(a)); refill.push(a.name);
+  });
+  if(refill.length) saveShoppingList(list);
+  const parts = [`🍳 „${recipe.title}“ gekocht.`];
+  if(ded.length) parts.push(`Abgebucht: ${ded.map(d => d.art.name).join(", ")}.`);
+  if(refill.length) parts.push(`Auf die Einkaufsliste: ${refill.join(", ")}.`);
+  showSyncStatus(parts.join(" "));
+  return used;
+}
+
+function afterCooked(){
+  recordActivity('history');
+  rerenderAll();
+  if(activeTab === "vorrat") renderVorratTab();
+}
+
+function cookPlanEntry(entryId){
+  const p = loadPlan().find(x => x.entryId === entryId);
+  const r = p && getAllRecipes().find(x => x.id === p.recipeId);
+  if(!r || p.cooked) return;
+  const used = cookAndDeduct(r, "gekocht");
+  if(!used) return;
+  const date = p.date < todayStr() ? p.date : todayStr(); // vorgezogen gekocht zählt für heute
+  addDynamicHistoryEntry(r.id, date);
+  writePlanRaw(loadPlanRaw().map(x => x.entryId === entryId ? { ...x, cooked:{ date, used } } : x));
+  afterCooked();
+}
+
+function undoCooked(entryId){
+  const p = loadPlan().find(x => x.entryId === entryId);
+  if(!p || !p.cooked) return;
+  if(!confirm(`„${p.title}“ doch nicht gekocht? Der Vorrat bekommt die abgebuchten Mengen zurück.`)) return;
+  const vorrat = loadVorrat();
+  (p.cooked.used || []).forEach(u => { const a = vorrat.find(v => v.id === u.id); if(a) a.stock = roundQty((a.stock || 0) + u.qty); });
+  if((p.cooked.used || []).length) saveVorrat(vorrat);
+  if(p.recipeId) removeDynamicHistoryEntry(p.recipeId, p.cooked.date);
+  writePlanRaw(loadPlanRaw().map(x => x.entryId === entryId ? (({ cooked, ...rest }) => rest)(x) : x));
+  showSyncStatus(`„${p.title}“: Kochen rückgängig gemacht.`);
+  afterCooked();
+}
+
+// Aus der Rezeptansicht: steht das Gericht heute (oder später) ungekocht im Plan, wird dieser Eintrag abgehakt,
+// sonst zählt es als spontan gekocht (ohne Kalender).
+function cookRecipeToday(recipeId){
+  const r = getAllRecipes().find(x => x.id === recipeId);
+  if(!r) return;
+  const p = loadPlan().filter(x => x.recipeId === recipeId && !x.cooked && x.date >= todayStr()).sort((a,b) => a.date.localeCompare(b.date))[0];
+  if(p && p.date === todayStr()){ cookPlanEntry(p.entryId); renderSheet(r); return; }
+  if(!cookAndDeduct(r, "heute gekocht")) return;
+  addDynamicHistoryEntry(r.id, todayStr());
+  afterCooked();
+  renderSheet(r);
 }
 
 function addToPlan(){
