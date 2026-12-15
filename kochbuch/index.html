@@ -965,6 +965,14 @@ footer{
   opacity:0; visibility:hidden; pointer-events:none;
 }
 .undoToast.show{ transform:translate(-50%, 0); opacity:1; visibility:visible; pointer-events:auto; }
+.undoToast{ flex-direction:column; align-items:stretch; }
+.undoToast .undoMain{ display:flex; align-items:center; gap:10px; min-width:0; }
+.undoToast .undoExtra:empty{ display:none; }
+.undoToast .undoExtra{ max-width:calc(100vw - 50px); }
+.aisleAsk .aisleAskQ{ font-size:12.5px; color:#c8d3cb; margin:2px 0 6px; }
+.aisleAsk .aisleChips{ display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; }
+.undoToast .aisleAsk button{ background:#3a3220; color:#f4ede0; font-family:'Work Sans', sans-serif; font-weight:500; font-size:12.5px; padding:7px 10px; flex-shrink:0; }
+.undoToast .aisleAsk button.guess{ background:var(--sage); color:#fff; }
 .undoToast .undoText{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .undoToast button{ font-family:'JetBrains Mono', monospace; font-size:12.5px; background:var(--mustard); color:#241d0e; border:none; border-radius:8px; padding:9px 14px; cursor:pointer; font-weight:700; white-space:nowrap; }
 .undoToast button.undoClose{ background:transparent; color:#c8d3cb; padding:9px 8px; }
@@ -998,6 +1006,7 @@ footer{
 .suggestLabel{ color:#a9b6ad; font-size:12px; margin-right:2px; }
 .suggestChip{ font-family:'Work Sans', sans-serif; font-size:13.5px; padding:8px 12px; border-radius:999px; border:1px solid var(--card-edge); background:var(--card); color:var(--ink); cursor:pointer; }
 .suggestChip.offer{ border-color:var(--mustard); }
+.suggestChip.due{ border-color:var(--sage); background:#eef3ee; }
 .shopItems li{ gap:8px; padding:6px 6px 6px 8px; min-height:56px; }
 .shopItems li.checked{ text-decoration:none; opacity:.6; }
 .shopItems li.checked .shopName{ text-decoration:line-through; }
@@ -1018,6 +1027,14 @@ footer{
 .shopDone{ max-width:900px; margin:8px auto 0; }
 .shopDone summary{ color:#dfe6e1; font-family:'Fraunces', serif; font-size:1.05rem; cursor:pointer; padding:10px 4px; }
 .shopDone summary span{ font-family:'Work Sans', sans-serif; font-size:12px; color:#a9b6ad; margin-left:6px; }
+.shopItems li[data-ids]{ touch-action:pan-y; position:relative; background:var(--card); transition:transform .18s ease, background .15s; }
+.shopItems li.swiping{ transition:none; }
+.shopItems li.swR{ background:#e3efe6; }
+.shopItems li.swL{ background:#f7e2dc; }
+.shopItems li.swR.armed{ background:#bcd9c4; }
+.shopItems li.swL.armed{ background:#efb9aa; }
+.swipeHint{ color:#a9b6ad; font-size:12px; margin:-4px 4px 12px; }
+.shopClearDone{ margin:10px 4px 0; font-family:'JetBrains Mono', monospace; font-size:12.5px; background:transparent; color:#dfe6e1; border:1px solid #5b6b61; border-radius:8px; padding:9px 12px; cursor:pointer; }
 .otherMarkets{ color:#a9b6ad; font-size:12.5px; margin:-6px 4px 16px; }
 
 /* Bottom-Sheet */
@@ -1045,7 +1062,9 @@ footer{
 .marketEdit details summary{ cursor:pointer; font-size:13px; color:var(--ink-soft); margin-top:6px; }
 .aisleList{ margin:8px 0; padding-left:22px; }
 .aisleList li{ display:flex; align-items:center; gap:6px; padding:3px 0; font-size:14px; }
-.aisleList li span{ flex:1; }
+.aisleList li .aisleName{ flex:1; }
+.aisleList .aisleGrip{ cursor:grab; touch-action:none; user-select:none; padding:8px 6px; color:#7d8a81; font-size:16px; }
+.aisleList li.dragging{ background:#f3ecd9; border-radius:8px; box-shadow:0 4px 14px -6px rgba(0,0,0,.35); }
 .aisleList button{ width:36px; height:36px; border-radius:8px; border:1px solid var(--card-edge); background:#fff; cursor:pointer; }
 .aisleList button:disabled{ opacity:.3; cursor:default; }
 
@@ -1168,6 +1187,7 @@ footer{
       <label><input type="checkbox" id="syncIncPlan" checked> Essensplan</label>
       <label><input type="checkbox" id="syncIncShopping" checked> Einkaufsliste</label>
       <label><input type="checkbox" id="syncIncVorrat" checked> Vorrat</label>
+      <label><input type="checkbox" id="syncIncArtikel" checked> Artikel &amp; Märkte</label>
       <label><input type="checkbox" id="syncIncHistory" checked> Historie (persönlich)</label>
     </div>
 
@@ -1275,9 +1295,12 @@ footer{
   </section>
 
   <div id="undoToast" class="undoToast" role="status" aria-live="polite">
-    <span class="undoText"></span>
-    <button onclick="undoLast()">Rückgängig</button>
-    <button class="undoClose" onclick="hideUndo()" aria-label="Schließen">✕</button>
+    <div class="undoMain">
+      <span class="undoText"></span>
+      <button onclick="undoLast()">Rückgängig</button>
+      <button class="undoClose" onclick="hideUndo()" aria-label="Schließen">✕</button>
+    </div>
+    <div class="undoExtra"></div>
   </div>
 
   <footer><span id="recipeCount"></span> · <a href="../datenschutz.html" style="color:inherit">Datenschutz</a><br><span id="lastActivity" class="lastActivityLine"></span></footer>
@@ -2154,8 +2177,10 @@ function shoppingItemsForPlanEntry(p, list, vorrat, report){
     // steht schon auf der Liste (offen oder abgehakt = gekauft), z. B. per Zutat-Klick oder für ein anderes Gericht: nicht doppelt
     if([...list, ...items].some(i => (ingBase(i.name) === b || (art && (i.vorratId === art.id || findVorrat(i.name, vorrat) === art))))){ report.onList.add(ing.n); return; }
     if(art){
-      const st = vorratStatus(art);
-      if(st === "ok" || st === "warn"){ report.fromStock.add(art.name); (report.perEntry[p.entryId] ||= []).push(art.name); return; }
+      // reicht, was nach den früheren Gerichten übrig ist, und ist der Bestand jetzt nicht unter dem Minimum?
+      const st = vorratStatus(art), alloc = report.alloc && report.alloc.get(p.entryId);
+      const v = vorratInfo(recipe, ing, alloc || vorrat);
+      if((st === "ok" || st === "warn") && v && (v.st === "ok" || v.st === "warn")){ report.fromStock.add(art.name); (report.perEntry[p.entryId] ||= []).push(art.name); return; }
       const already = list.some(i => i.vorratId === art.id && !i.checked) || items.some(i => i.vorratId === art.id);
       if(!already) items.push({ ...refillItem(art), planEntryId:p.entryId });
       report.refill.add(art.name);
@@ -2171,7 +2196,7 @@ function newShopId(){ return 'i' + Date.now() + Math.floor(Math.random()*1e6); }
 function addPlanEntriesToShopping(entries){
   let list = loadShoppingList();
   const vorrat = loadVorrat();
-  const report = { fromStock:new Set(), refill:new Set(), onList:new Set(), perEntry:{} };
+  const report = { fromStock:new Set(), refill:new Set(), onList:new Set(), perEntry:{}, alloc:vorratPlanStock() };
   let added = 0;
   entries.forEach(p => {
     const items = shoppingItemsForPlanEntry(p, list, vorrat, report);
@@ -2450,6 +2475,25 @@ function trackPlanShop(prev, next){
   if(changed){ writePlanRaw(raw); if(typeof Cal !== "undefined") Cal.schedule(); }
 }
 
+/* Vorrat nach Datum auf die geplanten Gerichte verteilen: Jedes Gericht sieht nur, was nach den früheren
+   (noch nicht gekochten) Gerichten übrig bleibt. Zwei Gerichte „teilen“ sich so nicht mehr denselben Bestand.
+   Ergebnis: entryId -> Vorrat-Kopie mit dem Bestand, der für dieses Gericht noch da ist. Bedarf wie in vorratInfo. */
+function vorratPlanStock(){
+  const vr = loadVorrat(), remain = new Map(vr.map(a => [a.id, a.stock || 0])), out = new Map(), recipes = getAllRecipes();
+  loadPlan().filter(p => p.recipeId && !p.cooked)
+    .sort((x, y) => x.date.localeCompare(y.date) || String(x.entryId).localeCompare(String(y.entryId)))
+    .forEach(p => {
+      const r = recipes.find(x => x.id === p.recipeId);
+      if(!r) return;
+      out.set(p.entryId, vr.map(a => ({ ...a, stock:remain.get(a.id) })));
+      r.ingredients.forEach(ing => {
+        const v = vorratInfo(r, ing, vr);
+        if(v && v.need > 0) remain.set(v.art.id, Math.max(0, roundQty(remain.get(v.art.id) - v.need)));
+      });
+    });
+  return out;
+}
+
 /* Offene Listeneinträge, die der Vorrat für dieses Gericht schon abdeckt (z. B. per Zutat-Klick auf die Liste gesetzt,
    aber genug im Schrank), fehlen nicht: Sie landen in „stock“ statt in „open“. Gleiche Prüfung wie in der Rezeptansicht. */
 function shopSummary(p){
@@ -2458,7 +2502,7 @@ function shopSummary(p){
   const it = Object.values(s.items || {});
   const done = it.filter(x => x.st === "gekauft"), del = it.filter(x => x.st === "gelöscht");
   const recipe = p.recipeId && getAllRecipes().find(r => r.id === p.recipeId);
-  const vr = recipe ? loadVorrat() : [];
+  const vr = recipe ? (vorratPlanStock().get(p.entryId) || loadVorrat()) : [];
   const covered = x => {
     const art = findVorrat(x.n, vr);
     if(!art) return false;
@@ -2503,7 +2547,8 @@ function addToShoppingList(recipeTitle, name, amountText, liEl){
   if(!merged) list.push({ id: 'i' + Date.now() + Math.floor(Math.random()*1000), recipeTitle, name, amountText, checked:false });
   saveShoppingList(list);
   noteArtikel(name, amountText);
-  logEvent(`🛒 Auf die Liste: ${name}${amountText ? " (" + amountText + ")" : ""}${recipeTitle && recipeTitle !== "Selbst hinzugefügt" ? " · " + recipeTitle : ""}${merged ? " · zusammengeführt" : ""}`);
+  logEvent(`🛒 Auf die Liste: ${name}${amountText ? " (" + amountText + ")" : ""}${recipeTitle && recipeTitle !== "Selbst hinzugefügt" ? " · " + recipeTitle : ""}${merged ? " · zusammengeführt" : ""}`,
+    null, { k:"add", items:[{ n:name, amt:amountText || "" }] });
   recordActivity('shopping');
   renderTabBar();
   if(liEl){
@@ -2551,13 +2596,50 @@ function removeShoppingItems(idsCsv){
   if(!gone.length) return;
   saveShoppingList(all.filter(i => !ids.has(i.id)));
   const label = shopItemsLabel(gone);
-  logEvent(`✖ Von der Liste gelöscht: ${label}`);
+  logEvent(`✖ Von der Liste gelöscht: ${label}`, null, { k:"del", items:gone.map(i => ({ n:i.name, amt:i.amountText || "" })) });
   afterShoppingChange();
   showUndo(`„${label}“ gelöscht`, snap);
 }
 
+/* Einkaufsregeln beim Abhaken (Phase 3):
+   - Jeder Eintrag, dessen Artikel im Vorrat geführt wird, erhöht beim Abhaken den Bestand: Auffüll-Einträge um ihre
+     Menge, Rezeptzutaten nach derselben Regel wie beim Abbuchen über „Gekocht“ (gleiche Einheit -> Menge, sonst 1 Einheit).
+     Zurücknehmen zieht genau das wieder ab.
+   - Abgehakt merkt sich den Zeitpunkt (checkedAt). Am nächsten Tag räumt die Liste Gekauftes von selbst auf. */
+function stockForItem(item, vorrat){
+  if(item.vorratId){ const art = vorrat.find(v => v.id === item.vorratId); return art && item.qty > 0 ? { art, qty:item.qty } : null; }
+  const art = findVorrat(item.name, vorrat);
+  if(!art) return null;
+  const a = parseShopAmount(item.amountText), uk = unitKey(art.unit || "");
+  let qty = 1;
+  if(a && a.k === uk) qty = a.n;
+  else if(a && a.k === "g" && uk === "kg") qty = a.n / 1000;
+  else if(a && a.k === "ml" && uk === "l") qty = a.n / 1000;
+  return { art, qty:roundQty(qty) };
+}
+// Bestand beim Abhaken erhöhen bzw. beim Zurücknehmen abziehen. Gibt true zurück, wenn sich der Vorrat geändert hat.
+function applyBuyStock(item, check, vorrat){
+  if(check && !item.stocked){
+    const s = stockForItem(item, vorrat);
+    if(!s || !(s.qty > 0)) return false;
+    s.art.stock = roundQty((s.art.stock || 0) + s.qty);
+    item.stocked = true; item.stockArt = s.art.id; item.stockQty = s.qty;
+    return true;
+  }
+  if(!check && item.stocked){
+    const art = vorrat.find(v => v.id === (item.stockArt || item.vorratId)), qty = item.stockQty ?? item.qty;
+    if(art && qty > 0) art.stock = Math.max(0, roundQty((art.stock || 0) - qty));
+    item.stocked = false; delete item.stockArt; delete item.stockQty;
+    return !!art;
+  }
+  return false;
+}
+function setChecked(item, check){
+  item.checked = check;
+  if(check) item.checkedAt = new Date().toISOString(); else delete item.checkedAt;
+}
+
 // Abhaken einer Zeile (in der Supermarkt-Ansicht können das mehrere zusammengefasste Einträge sein).
-// Vorrats-Eintrag abgehakt = eingekauft: Bestand erhöhen (und beim Zurücknehmen wieder abziehen).
 function toggleShoppingChecked(id){ toggleShoppingGroup(id); }
 function toggleShoppingGroup(idsCsv){
   const ids = new Set(String(idsCsv).split(","));
@@ -2568,20 +2650,39 @@ function toggleShoppingGroup(idsCsv){
   let stockChanged = false;
   items.forEach(item => {
     if(item.checked === check) return;
-    item.checked = check;
-    if(item.vorratId && item.qty > 0){
-      const art = vorrat.find(v => v.id === item.vorratId);
-      if(!art) return;
-      if(check && !item.stocked){ art.stock = roundQty((art.stock || 0) + item.qty); item.stocked = true; stockChanged = true; }
-      else if(!check && item.stocked){ art.stock = Math.max(0, roundQty((art.stock || 0) - item.qty)); item.stocked = false; stockChanged = true; }
-    }
+    setChecked(item, check);
+    if(applyBuyStock(item, check, vorrat)) stockChanged = true;
   });
   if(stockChanged) saveVorrat(vorrat);
   saveShoppingList(list);
+  if(check) noteBought(items.map(i => i.name));
   const label = shopItemsLabel(items);
-  logEvent(check ? `✅ Abgehakt: ${label}` : `↩ Wieder offen: ${label}`);
+  logEvent(check ? `✅ Abgehakt: ${label}` : `↩ Wieder offen: ${label}`, null,
+    { k:check ? "buy" : "unbuy", items:items.map(i => ({ n:i.name, amt:i.amountText || "" })) });
   afterShoppingChange();
-  if(check) showUndo(`„${label}“ abgehakt${stockChanged ? ", Vorrat erhöht" : ""}`, snap);
+  if(check) showUndo(`„${label}“ abgehakt${stockChanged ? ", Vorrat erhöht" : ""}`, snap, aisleAskHtml(items[0].name));
+}
+
+// Gekauftes vom Vortag (oder älter) verschwindet von selbst. Einträge ohne Zeitpunkt (von früher) bekommen jetzt einen.
+function sweepBoughtItems(){
+  if(Store.mode === "drive" && (!Store.loaded || Store.errKind)) return 0;
+  const list = loadShoppingList(), today = todayStr(), now = new Date().toISOString();
+  let stamped = false;
+  list.forEach(i => { if(i.checked && !i.checkedAt){ i.checkedAt = now; stamped = true; } });
+  const keep = list.filter(i => !i.checked || localDay(i.checkedAt) >= today);
+  const gone = list.length - keep.length;
+  if(gone || stamped) saveShoppingList(keep);
+  if(gone) logEvent(`🧹 Gekauftes aufgeräumt (${gone} ${gone === 1 ? "Eintrag" : "Einträge"} von gestern oder älter)`);
+  return gone;
+}
+function localDay(iso){ const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function clearBoughtItems(){
+  const snap = takeSnapshot(), list = loadShoppingList(), n = list.filter(i => i.checked).length;
+  if(!n) return;
+  saveShoppingList(list.filter(i => !i.checked));
+  logEvent(`🧹 Aus dem Wagen entfernt (${n} ${n === 1 ? "Eintrag" : "Einträge"})`);
+  afterShoppingChange();
+  showUndo(`${n} gekaufte ${n === 1 ? "Eintrag" : "Einträge"} entfernt`, snap);
 }
 
 function clearShoppingList(){
@@ -2604,13 +2705,15 @@ function shopItemsLabel(items){
    „Rückgängig“ stellt beides wieder her (auch den Bestand, wenn Abhaken ihn erhöht hat). */
 let undoSnap = null, undoTimer = null;
 function takeSnapshot(){ return { list:loadShoppingList(), vorrat:loadVorrat() }; }
-function showUndo(text, snap){
+function showUndo(text, snap, extraHtml){
   undoSnap = { ...snap, text };
   const el = document.getElementById('undoToast');
   el.querySelector('.undoText').textContent = text;
+  el.querySelector('.undoExtra').innerHTML = extraHtml || "";
+  el.classList.toggle('withExtra', !!extraHtml);
   el.classList.add('show');
   clearTimeout(undoTimer);
-  undoTimer = setTimeout(hideUndo, 8000);
+  undoTimer = setTimeout(hideUndo, extraHtml ? 12000 : 8000);
 }
 function hideUndo(){ document.getElementById('undoToast').classList.remove('show'); undoSnap = null; }
 function undoLast(){
@@ -2687,13 +2790,15 @@ function supermarketCategory(name){
 
 /* ---------- Artikelstamm & Märkte (artikel.json in Drive) ----------
    items: je Artikel (Schlüssel = Grundname, Vorrats-Aliasse zählen zum Vorratsartikel)
-     { name, cat?: Gang, markets?: [Markt-IDs], offer?: auf Angebot achten, note?, n: wie oft auf der Liste, t: zuletzt, amt: letzte Menge, u: zuletzt bearbeitet }
+     { name, cat?: Gang (von Hand gesetzt), markets?: [Markt-IDs], offer?: auf Angebot achten, note?, n: wie oft auf der Liste,
+       t: zuletzt auf die Liste, amt: letzte Menge, b: [Kauftage JJJJ-MM-TT, die letzten 12], u: zuletzt bearbeitet }
    markets: [{ id, name, order: [Gänge in Laufreihenfolge], removed? }]
    Ein Artikel ohne Markt gilt in jedem Markt. Mit Märkten erscheint er nur dort (und unter „Alle“). */
 const ARTIKEL_KEY = "kochbuch_artikel";
 const MARKET_SEL_KEY = "kb-shopmarket"; // gewählter Markt: pro Gerät
+const BOUGHT_MAX = 12;
 function loadArtikel(){
-  try{ const a = JSON.parse(localStorage.getItem(ARTIKEL_KEY) || "null"); if(a && a.items) return { markets:a.markets || [], items:a.items }; } catch(e){}
+  try{ const a = JSON.parse(localStorage.getItem(ARTIKEL_KEY) || "null"); if(a && a.items) return { ...a, markets:a.markets || [], items:a.items }; } catch(e){}
   return { markets:[], items:{} };
 }
 function saveArtikel(a){ try{ localStorage.setItem(ARTIKEL_KEY, JSON.stringify(a)); } catch(e){} Store.touch("artikel"); }
@@ -2707,9 +2812,10 @@ function mergeArtikel(remote, local){
   Object.entries(B.items).forEach(([k, b]) => {
     const a = items[k];
     if(!a){ items[k] = b; return; }
-    items[k] = { ...pick(a, b), n:Math.max(a.n || 0, b.n || 0), t:[a.t || "", b.t || ""].sort().pop() };
+    const bought = [...new Set([...(a.b || []), ...(b.b || [])])].sort().slice(-BOUGHT_MAX);
+    items[k] = { ...pick(a, b), n:Math.max(a.n || 0, b.n || 0), t:[a.t || "", b.t || ""].sort().pop(), ...(bought.length ? { b:bought } : {}) };
   });
-  return { markets:[...markets.values()], items };
+  return { ...(A.bseeded || B.bseeded ? { bseeded:true } : {}), markets:[...markets.values()], items };
 }
 function artKey(name){ const v = findVorrat(name); return ingBase(v ? v.name : name); }
 function activeMarkets(a){ return (a || loadArtikel()).markets.filter(m => !m.removed); }
@@ -2737,6 +2843,47 @@ function noteArtikel(name, amt){
   a.items[k] = it;
   saveArtikel(a);
 }
+// Abgehakt = gekauft: Kauftag je Artikel merken (ein Eintrag pro Tag), daraus entsteht „wieder fällig“
+function noteBought(names){
+  if(Store.mode === "drive" && (!Store.loaded || Store.errKind)) return;
+  const a = loadArtikel(), day = todayStr();
+  let changed = false;
+  [...new Set(names.map(artKey).filter(Boolean))].forEach(k => {
+    const it = a.items[k];
+    if(!it || (it.b || []).includes(day)) return;
+    it.b = [...(it.b || []), day].sort().slice(-BOUGHT_MAX); changed = true;
+  });
+  if(changed) saveArtikel(a);
+}
+// Einmalig: Kauftage aus dem bisherigen Log nachtragen (nur für Artikel, die es schon gibt)
+function backfillBought(a){
+  if(a.bseeded) return false;
+  const add = (name, t) => { const it = a.items[artKey(name)]; if(!it || !t) return; const day = localDay(t); if(!(it.b || []).includes(day)) it.b = [...(it.b || []), day].sort().slice(-BOUGHT_MAX); };
+  loadLog().forEach(e => {
+    if(e.d && e.d.k === "buy"){ e.d.items.forEach(i => add(i.n, e.t)); return; }
+    let m = String(e.a || "").match(/^✅ Abgehakt: (.+?)(?: \(([^)]*)\))?$/);
+    if(m){ m[1].split(", ").forEach(n => add(n, e.t)); return; }
+    m = String(e.a || "").match(/^✅ Teilweise gekauft: (.+?) \d/);
+    if(m) add(m[1], e.t);
+  });
+  a.bseeded = true;
+  return true;
+}
+/* Wieder fällig: Artikel, die mindestens dreimal an verschiedenen Tagen gekauft wurden und deren üblicher Abstand
+   (Median der Abstände) seit dem letzten Kauf erreicht ist. Sortiert nach „am meisten überfällig“. */
+function dueArtikel(a, skip){
+  const today = new Date(todayStr() + "T00:00:00");
+  const days = d => Math.round((today - new Date(d + "T00:00:00")) / 864e5);
+  return Object.entries(a.items).map(([k, it]) => {
+    const b = it.b || [];
+    if(b.length < 3 || skip.has(k)) return null;
+    const gaps = b.slice(1).map((d, i) => Math.round((new Date(d) - new Date(b[i])) / 864e5)).sort((x, y) => x - y);
+    const every = gaps[Math.floor(gaps.length / 2)], since = days(b[b.length - 1]);
+    if(!(every >= 2) || since < Math.round(every * 0.9)) return null;
+    return { k, it, every, since, ratio:since / every };
+  }).filter(Boolean).sort((x, y) => y.ratio - x.ratio);
+}
+
 function updateArtikel(name, fields){
   const a = loadArtikel(), k = artKey(name);
   a.items[k] = { name:String(name).split(/[,(]/)[0].trim(), n:0, ...(a.items[k] || {}), ...fields, u:new Date().toISOString() };
@@ -2748,7 +2895,7 @@ function updateArtikel(name, fields){
 function seedArtikel(){
   if(Store.mode === "drive" && (!Store.loaded || Store.errKind)) return;
   const a = loadArtikel();
-  if(Object.keys(a.items).length) return;
+  if(Object.keys(a.items).length){ if(backfillBought(a)) saveArtikel(a); return; }
   const add = (name, amt, t) => {
     name = String(name || "").trim();
     const k = name && artKey(name);
@@ -2766,7 +2913,7 @@ function seedArtikel(){
   });
   loadShoppingList().forEach(i => add(i.name, i.amountText));
   loadVorrat().forEach(v => { if(!a.items[artKey(v.name)]) add(v.name); });
-  if(Object.keys(a.items).length) saveArtikel(a);
+  if(Object.keys(a.items).length){ backfillBought(a); saveArtikel(a); }
 }
 
 /* Vorschläge unter dem Eingabefeld: beim Tippen passende Artikel, sonst die häufigsten, die nicht schon offen auf der Liste stehen */
@@ -2779,11 +2926,12 @@ function renderShopSuggest(){
   let cands = Object.entries(a.items).filter(([k, it]) => !open.has(k) && inMarket(it, m));
   if(q) cands = cands.filter(([k, it]) => k.includes(q) || ingBase(it.name).includes(q));
   cands.sort((x, y) => (q ? (x[0].startsWith(q) ? 0 : 1) - (y[0].startsWith(q) ? 0 : 1) : 0) || (y[1].n || 0) - (x[1].n || 0) || (y[1].t || "").localeCompare(x[1].t || ""));
-  const top = cands.slice(0, q ? 8 : 12);
-  box.innerHTML = top.length
-    ? `${q ? "" : `<span class="suggestLabel">Häufig gekauft:</span>`}${top.map(([k, it]) =>
-        `<button class="suggestChip${it.offer ? " offer" : ""}" onclick="addManualShoppingItem('${jsEscape(it.name)}')">＋ ${escHtml(it.name)}${it.offer ? " 🏷" : ""}</button>`).join("")}`
-    : "";
+  const chip = (it, extra) => `<button class="suggestChip${it.offer ? " offer" : ""}${extra ? " due" : ""}" onclick="addManualShoppingItem('${jsEscape(it.name)}')"${extra ? ` title="${escHtml(extra)}"` : ""}>${extra ? "🔁" : "＋"} ${escHtml(it.name)}${it.offer ? " 🏷" : ""}</button>`;
+  if(q){ box.innerHTML = cands.slice(0, 8).map(([k, it]) => chip(it)).join(""); return; }
+  const due = dueArtikel(a, open).filter(d => inMarket(d.it, m)).slice(0, 6), dueKeys = new Set(due.map(d => d.k));
+  const top = cands.filter(([k]) => !dueKeys.has(k)).slice(0, 12 - due.length);
+  box.innerHTML = (due.length ? `<span class="suggestLabel">🔁 Wieder fällig:</span>${due.map(d => chip(d.it, `meist alle ${d.every} Tage gekauft, zuletzt vor ${d.since} Tagen`)).join("")}` : "")
+    + (top.length ? `<span class="suggestLabel">Häufig gekauft:</span>${top.map(([k, it]) => chip(it)).join("")}` : "");
 }
 
 function renderMarketBar(){
@@ -2800,6 +2948,7 @@ function renderMarketBar(){
 
 function renderShoppingTab(){
   seedArtikel();
+  if(sweepBoughtItems()) renderTabBar();
   document.getElementById('shopViewRecipe').classList.toggle('active', shoppingView === "byRecipe");
   document.getElementById('shopViewMarket').classList.toggle('active', shoppingView === "bySupermarket");
   renderMarketBar();
@@ -2854,9 +3003,11 @@ function renderShoppingTab(){
       <ul class="shopItems">${groups[key].map(row => shopRowHtml(row)).join("")}</ul>
     </div>`).join("")}
     ${otherMarkets}
+    ${open.length && matchMedia("(pointer:coarse)").matches ? `<div class="swipeHint">Tipp: Zeile nach rechts wischen = in den Wagen, nach links = löschen</div>` : ""}
     ${doneRows.length ? `<details class="shopDone"${done.length <= 3 ? " open" : ""}>
-      <summary>✓ Im Wagen (${doneRows.length}) <span>antippen = zurück auf die Liste</span></summary>
+      <summary>✓ Im Wagen (${doneRows.length}) <span>antippen = zurück auf die Liste · verschwindet morgen von selbst</span></summary>
       <ul class="shopItems done">${doneRows.map(row => shopRowHtml(row)).join("")}</ul>
+      <button class="shopClearDone" onclick="clearBoughtItems()">🧹 Gekauftes jetzt entfernen</button>
     </details>` : ""}
   </div>`;
 }
@@ -2865,10 +3016,10 @@ function shopRowHtml(row){
   const meta = row.meta || {};
   const sub = [
     shoppingView === "bySupermarket" && row.sources ? `<span class="shopSource">${escHtml(row.sources)}</span>` : "",
-    row.art ? `<span class="shopStock ${vorratStatus(row.art)}" title="Aktueller Bestand im Vorrat${row.refill ? ' – Abhaken erhöht ihn' : ''}">📦 ${fmtQty(row.art.stock || 0)} ${escHtml(row.art.unit || "")} da${row.art.max != null ? ` · Ziel ${fmtQty(row.art.max)}` : ""}</span>` : "",
+    row.art ? `<span class="shopStock ${vorratStatus(row.art)}" title="Aktueller Bestand im Vorrat – Abhaken erhöht ihn">📦 ${fmtQty(row.art.stock || 0)} ${escHtml(row.art.unit || "")} da${row.art.max != null ? ` · Ziel ${fmtQty(row.art.max)}` : ""}</span>` : "",
     meta.note ? `<span class="shopNote">📝 ${escHtml(meta.note)}</span>` : ""
   ].filter(Boolean).join("");
-  return `<li class="${row.checked ? 'checked' : ''}${row.urgent ? ' urgent' : ''}${meta.offer ? ' offer' : ''}">
+  return `<li data-ids="${row.ids}" class="${row.checked ? 'checked' : ''}${row.urgent ? ' urgent' : ''}${meta.offer ? ' offer' : ''}">
     <button class="shopTick" onclick="toggleShoppingGroup('${row.ids}')" aria-label="${escHtml(row.name)} ${row.checked ? 'zurück auf die Liste' : 'abhaken'}">${row.checked ? "✓" : ""}</button>
     <div class="shopMain" onclick="toggleShoppingGroup('${row.ids}')">
       <div class="shopLine"><span class="shopName">${escHtml(row.name)}</span>${row.urgent ? `<span class="shopFlag urgent">❗ dringend</span>` : ""}${meta.offer ? `<span class="shopFlag offer">🏷 Angebot?</span>` : ""}</div>
@@ -2878,6 +3029,45 @@ function shopRowHtml(row){
     <button class="shopMore" onclick="openItemSheet('${row.ids}')" aria-label="${escHtml(row.name)} bearbeiten">⋯</button>
   </li>`;
 }
+
+/* ---------- Wischen auf der Einkaufsliste (Handy) ----------
+   nach rechts = in den Wagen bzw. zurück auf die Liste, nach links = löschen (mit Rückgängig) */
+(function setupShopSwipe(){
+  const root = document.getElementById('shoppingContent');
+  if(!root) return;
+  const LIMIT = 90;
+  let st = null, blockClickUntil = 0;
+  const reset = li => { li.style.transform = ""; li.classList.remove('swiping', 'swR', 'swL', 'armed'); };
+  root.addEventListener('touchstart', e => {
+    const li = e.target.closest('.shopItems li[data-ids]');
+    st = li && e.touches.length === 1 && !e.target.closest('.shopAmt, .shopMore') ? { li, x:e.touches[0].clientX, y:e.touches[0].clientY, dx:0, on:false } : null;
+  }, { passive:true });
+  root.addEventListener('touchmove', e => {
+    if(!st) return;
+    const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
+    if(!st.on){
+      if(Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)){ st = null; return; }
+      if(Math.abs(dx) < 14) return;
+      st.on = true; st.li.classList.add('swiping');
+    }
+    st.dx = dx;
+    st.li.style.transform = `translateX(${dx}px)`;
+    st.li.classList.toggle('swR', dx > 0); st.li.classList.toggle('swL', dx < 0);
+    st.li.classList.toggle('armed', Math.abs(dx) > LIMIT);
+  }, { passive:true });
+  const end = () => {
+    if(!st) return;
+    const { li, dx, on } = st; st = null;
+    if(!on) return;
+    blockClickUntil = Date.now() + 400;
+    reset(li);
+    if(dx > LIMIT) toggleShoppingGroup(li.dataset.ids);
+    else if(dx < -LIMIT) removeShoppingItems(li.dataset.ids);
+  };
+  root.addEventListener('touchend', end);
+  root.addEventListener('touchcancel', () => { if(st){ reset(st.li); st = null; } });
+  root.addEventListener('click', e => { if(Date.now() < blockClickUntil){ e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 
 /* ---------- Bottom-Sheet ---------- */
 function openBottomSheet(html){
@@ -3018,19 +3208,43 @@ function buyRow(ids, n){
       target = { ...item, id:'i' + Date.now() + Math.floor(Math.random()*1000), amountText:amtText(take, a.u), ...(item.vorratId ? { qty:take } : {}) };
       list.splice(list.indexOf(item) + 1, 0, target);
     }
-    target.checked = true;
-    if(target.vorratId && target.qty > 0 && !target.stocked){
-      const art = vorrat.find(v => v.id === target.vorratId);
-      if(art){ art.stock = roundQty((art.stock || 0) + target.qty); target.stocked = true; stockChanged = true; }
-    }
+    setChecked(target, true);
+    if(applyBuyStock(target, true, vorrat)) stockChanged = true;
     bought.push(target);
   }
   if(stockChanged) saveVorrat(vorrat);
   saveShoppingList(list);
+  noteBought([items[0].name]);
   const label = `${items[0].name} ${amtText(n, q.u)} von ${amtText(q.n, q.u)}`;
-  logEvent(`✅ Teilweise gekauft: ${label}`);
+  logEvent(`✅ Teilweise gekauft: ${label}`, null, { k:"buy", items:bought.map(i => ({ n:i.name, amt:i.amountText || "" })), part:true });
   afterShoppingChange();
-  showUndo(`${label} gekauft, Rest bleibt auf der Liste${stockChanged ? ", Vorrat erhöht" : ""}`, snap);
+  showUndo(`${label} gekauft, Rest bleibt auf der Liste${stockChanged ? ", Vorrat erhöht" : ""}`, snap, aisleAskHtml(items[0].name));
+}
+
+/* ---------- „Wo gefunden?“ ----------
+   Beim Abhaken im Laden (Handy oder Markt gewählt): Hat der Artikel noch keinen festen Gang, fragt die Rückgängig-Leiste
+   einmal nach. Die Antwort (auch „passt“ für die Vermutung) wird im Artikelstamm gemerkt, danach wird nicht mehr gefragt. */
+const aisleAsked = new Set();
+function aisleAskHtml(name){
+  const A = loadArtikel(), k = artKey(name), it = A.items[k];
+  if(!it || it.cat || aisleAsked.has(k)) return "";
+  const m = selectedMarket(A);
+  if(!m && !isPhone()) return "";
+  aisleAsked.add(k);
+  const guess = supermarketCategory(name), cats = marketOrder(m);
+  const opts = [guess, ...cats.filter(c => c !== guess)];
+  return `<div class="aisleAsk"><div class="aisleAskQ">Wo lag ${escHtml(it.name)}${m ? ` bei ${escHtml(m.name)}` : ""}? (einmal antippen, wird gemerkt)</div>
+    <div class="aisleChips">${opts.map(c => `<button class="${c === guess ? "guess" : ""}" onclick="answerAisle('${jsEscape(k)}', '${jsEscape(c)}')">${c === guess ? "✓ " : ""}${escHtml(c)}</button>`).join("")}</div></div>`;
+}
+function answerAisle(k, cat){
+  const A = loadArtikel(), it = A.items[k];
+  if(!it) return;
+  it.cat = cat; it.u = new Date().toISOString();
+  saveArtikel(A);
+  const ex = document.querySelector('#undoToast .undoExtra');
+  if(ex){ ex.innerHTML = ""; document.getElementById('undoToast').classList.remove('withExtra'); }
+  showSyncStatus(`📍 ${it.name}: ${cat} gemerkt`);
+  renderShoppingTab();
 }
 
 /* ---------- Märkte & Gänge verwalten ---------- */
@@ -3044,9 +3258,11 @@ function openMarketSheet(){
       <div class="bsRow"><input class="bsInput" value="${escHtml(m.name)}" onchange="renameMarket('${m.id}', this.value)" aria-label="Name des Markts">
         <button class="bsBtn danger" onclick="removeMarket('${m.id}')" aria-label="${escHtml(m.name)} entfernen">🗑</button></div>
       <details><summary>Gänge in Laufreihenfolge</summary>
-        <ol class="aisleList">${marketOrder(m).map((c, idx, arr) => `<li><span>${escHtml(c)}</span>
+        <ol class="aisleList" data-mid="${m.id}">${marketOrder(m).map((c, idx, arr) => `<li data-cat="${escHtml(c)}"><span class="aisleGrip" aria-label="ziehen zum Sortieren">☰</span><span class="aisleName">${escHtml(c)}</span>
+          ${SUPERMARKET_ORDER.includes(c) ? "" : `<button onclick="removeAisle('${m.id}', ${idx})" aria-label="Gang entfernen">✕</button>`}
           <button onclick="moveAisle('${m.id}', ${idx}, -1)" ${idx === 0 ? "disabled" : ""} aria-label="nach oben">↑</button>
           <button onclick="moveAisle('${m.id}', ${idx}, 1)" ${idx === arr.length - 1 ? "disabled" : ""} aria-label="nach unten">↓</button></li>`).join("")}</ol>
+        <div class="bsHint">☰ gedrückt halten und ziehen, oder ↑/↓ antippen.</div>
         <form class="bsRow" onsubmit="event.preventDefault(); addAisle('${m.id}', this.aisle.value);"><input class="bsInput" name="aisle" placeholder="Neuer Gang, z. B. 🥤 Getränke"><button class="bsBtn">＋</button></form>
       </details>
     </div>`).join("")}
@@ -3078,6 +3294,27 @@ function removeMarket(id){
   if(selectedMarket() == null) selectMarket("");
 }
 function moveAisle(id, idx, dir){ editMarket(id, m => { const o = marketOrder(m); const j = idx + dir; if(j < 0 || j >= o.length) return; [o[idx], o[j]] = [o[j], o[idx]]; m.order = o; }); }
+function removeAisle(id, idx){ editMarket(id, m => { const o = marketOrder(m); o.splice(idx, 1); m.order = o; }); }
+// Gänge per Ziehen am ☰ sortieren (Maus und Finger)
+document.getElementById('bottomSheet').addEventListener('pointerdown', e => {
+  const grip = e.target.closest('.aisleGrip');
+  if(!grip) return;
+  e.preventDefault();
+  const li = grip.closest('li'), ol = li.parentElement, start = [...ol.children].map(x => x.dataset.cat).join("\n");
+  try{ grip.setPointerCapture(e.pointerId); } catch(err){}
+  li.classList.add('dragging');
+  const move = ev => {
+    const next = [...ol.children].find(x => x !== li && ev.clientY < x.getBoundingClientRect().top + x.offsetHeight / 2);
+    if(next !== li.nextElementSibling) ol.insertBefore(li, next || null);
+  };
+  const up = () => {
+    grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+    li.classList.remove('dragging');
+    const order = [...ol.children].map(x => x.dataset.cat);
+    if(order.join("\n") !== start) editMarket(ol.dataset.mid, m => { m.order = order; });
+  };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+});
 function addAisle(id, name){ name = String(name || "").trim(); if(name) editMarket(id, m => { const o = marketOrder(m); if(!o.includes(name)) o.splice(o.length - 1, 0, name); m.order = o; }); }
 
 /* ---------- Log ----------
@@ -3097,13 +3334,14 @@ function logWho(){
   return (typeof Drive !== "undefined" && Drive.shared) ? "Zweites Konto" : "Hauptkonto";
 }
 // key: gleiche Art Eintrag (z. B. Bestand eines Artikels) innerhalb von 2 Minuten wird zusammengefasst statt neu angelegt
-function logEvent(a, key){
+// d: strukturierte Daten zum Eintrag, z. B. { k:"add"|"buy"|"unbuy"|"del", items:[{ n:Artikel, amt:Menge }] }
+function logEvent(a, key, d){
   const list = loadLog(), now = new Date(), who = logWho();
   const last = list[0];
   if(key && last && last.key === key && last.who === who && now - new Date(last.t) < 120000){
-    list[0] = { ...last, t:now.toISOString(), a };
+    list[0] = { ...last, t:now.toISOString(), a, ...(d ? { d } : {}) };
   } else {
-    list.unshift({ id:'l' + now.getTime() + Math.floor(Math.random()*1e4), t:now.toISOString(), who, a, ...(key ? { key } : {}) });
+    list.unshift({ id:'l' + now.getTime() + Math.floor(Math.random()*1e4), t:now.toISOString(), who, a, ...(key ? { key } : {}), ...(d ? { d } : {}) });
   }
   saveLog(list.slice(0, LOG_MAX));
   if(activeTab === "log") renderLogTab();
@@ -3334,6 +3572,7 @@ function getSyncOptions(){
     plan: document.getElementById('syncIncPlan').checked,
     shopping: document.getElementById('syncIncShopping').checked,
     vorrat: document.getElementById('syncIncVorrat').checked,
+    artikel: document.getElementById('syncIncArtikel').checked,
     history: document.getElementById('syncIncHistory').checked
   };
 }
@@ -3344,6 +3583,7 @@ function gatherExportData(options){
   if(options.plan) data.plan = loadPlan();
   if(options.shopping) data.shoppingList = loadShoppingList();
   if(options.vorrat) data.vorrat = loadVorrat();
+  if(options.artikel) data.artikel = loadArtikel();
   if(options.history) data.dynamicHistory = loadDynamicHistory();
   return data;
 }
@@ -3387,6 +3627,9 @@ function mergeImportedData(data){
   if(data.vorrat){
     saveVorrat(mergeById(loadVorrat(), data.vorrat, "id"));
   }
+  if(data.artikel && data.artikel.items){
+    saveArtikel(mergeArtikel(loadArtikel(), data.artikel));
+  }
   recordActivity('plan');
   sweepPastPlanEntries();
   renderTabBar();
@@ -3400,7 +3643,7 @@ function mergeImportedData(data){
 
 function exportSyncData(){
   const options = getSyncOptions();
-  if(!options.recipes && !options.plan && !options.shopping && !options.history && !options.vorrat){
+  if(!options.recipes && !options.plan && !options.shopping && !options.history && !options.vorrat && !options.artikel){
     showSyncStatus("Bitte mindestens eine Kategorie auswählen.");
     return;
   }
@@ -3546,7 +3789,7 @@ async function syncWithFolder(){
 
     if(incoming) mergeImportedData(incoming);
 
-    const dataToWrite = gatherExportData({recipes:true, plan:true, shopping:true, history:true, vorrat:true});
+    const dataToWrite = gatherExportData({recipes:true, plan:true, shopping:true, history:true, vorrat:true, artikel:true});
     const fileHandle = await syncFolderHandle.getFileHandle(SYNC_FILENAME, {create:true});
     const writable = await fileHandle.createWritable();
     await writable.write(JSON.stringify(dataToWrite, null, 2));
