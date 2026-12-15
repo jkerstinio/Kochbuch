@@ -2,10 +2,15 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Kochbuch</title>
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kochbuch">
 <meta name="theme-color" content="#1f2e28">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -664,8 +669,7 @@ footer{
   border:1px solid var(--card-edge);
   background:var(--card);
 }
-.shopAddRow input#shopAddAmt{ flex:0 1 140px; }
-.shopAddRow input#shopAddName{ flex:1 1 220px; }
+.shopAddRow input#shopAddName{ flex:1 1 220px; font-size:16px; padding:12px 14px; border-radius:12px; }
 .shopAddRow button{
   font-family:'JetBrains Mono', monospace;
   font-size:12.5px;
@@ -975,8 +979,112 @@ footer{
 .logTime{ font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--ink-soft); }
 .logText{ color:var(--ink); overflow-wrap:anywhere; }
 .logWho{ font-size:11.5px; color:var(--sage); font-weight:600; white-space:nowrap; }
+/* Tabs mit Symbol */
+.tabBtn .tabIcon{ font-size:15px; line-height:1; }
+.moreActions{ display:flex; gap:8px; flex-wrap:wrap; max-width:900px; margin:0 auto 18px; }
+.moreActions button{ font-family:'JetBrains Mono', monospace; font-size:13px; padding:12px 16px; border-radius:12px; border:1px solid var(--card-edge); background:var(--card); color:var(--ink); cursor:pointer; }
+.moreHead{ max-width:900px; margin:0 auto 6px; color:#f4ede0; font-family:'Fraunces', serif; }
+
+/* Einkaufen: Märkte, Vorschläge, Zeilen */
+.marketBar{ display:flex; gap:8px; max-width:900px; margin:0 auto 12px; overflow-x:auto; scrollbar-width:none; }
+.marketBar:empty{ display:none; }
+.marketBar::-webkit-scrollbar{ display:none; }
+.marketChip{ flex-shrink:0; font-family:'JetBrains Mono', monospace; font-size:13px; padding:10px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.08); color:#dfe6e1; cursor:pointer; white-space:nowrap; }
+.marketChip.active{ background:var(--mustard); color:#241d0e; border-color:var(--mustard); font-weight:600; }
+.marketCount{ display:inline-block; min-width:20px; padding:0 6px; margin-left:4px; border-radius:999px; background:rgba(0,0,0,.18); font-size:11px; text-align:center; }
+.shopAddRow button[type=submit]{ font-size:22px; line-height:1; padding:0 18px; border-radius:12px; min-height:46px; }
+.shopSuggest{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; max-width:900px; margin:0 auto 16px; }
+.shopSuggest:empty{ display:none; }
+.suggestLabel{ color:#a9b6ad; font-size:12px; margin-right:2px; }
+.suggestChip{ font-family:'Work Sans', sans-serif; font-size:13.5px; padding:8px 12px; border-radius:999px; border:1px solid var(--card-edge); background:var(--card); color:var(--ink); cursor:pointer; }
+.suggestChip.offer{ border-color:var(--mustard); }
+.shopItems li{ gap:8px; padding:6px 6px 6px 8px; min-height:56px; }
+.shopItems li.checked{ text-decoration:none; opacity:.6; }
+.shopItems li.checked .shopName{ text-decoration:line-through; }
+.shopItems li.urgent{ box-shadow:inset 4px 0 0 var(--paprika); }
+.shopItems li.offer{ background:#fbf1d6; }
+.shopTick{ flex-shrink:0; width:30px; height:30px; margin:0 4px; border-radius:50%; border:2px solid var(--sage); background:#fff; color:#fff; font-size:16px; font-weight:700; cursor:pointer; padding:0; }
+.shopItems li.checked .shopTick{ background:var(--sage); }
+.shopItems li .shopMain{ padding:6px 0; }
+.shopItems li .shopName{ font-weight:600; font-size:15.5px; }
+.shopFlag{ font-size:11px; font-weight:600; border-radius:999px; padding:2px 8px; white-space:nowrap; }
+.shopFlag.urgent{ background:var(--paprika); color:#fff8ef; }
+.shopFlag.offer{ background:var(--mustard); color:#241d0e; }
+.shopSub{ display:flex; flex-wrap:wrap; gap:2px 10px; margin-top:2px; font-size:11.5px; color:var(--ink-soft); }
+.shopSub .shopStock, .shopItems li .shopSub .shopSource{ margin:0; }
+.shopNote{ color:var(--ink-soft); }
+.shopItems li .shopAmt{ flex-shrink:0; min-width:0; max-width:40%; font-family:'JetBrains Mono', monospace; font-size:13px; color:var(--paprika); background:#f4ede0; border:1px solid var(--card-edge); border-radius:10px; padding:8px 10px; cursor:pointer; text-align:right; overflow-wrap:anywhere; }
+.shopMore{ flex-shrink:0; min-width:40px; min-height:44px; background:none; border:none; font-size:20px; color:var(--ink-soft); cursor:pointer; }
+.shopDone{ max-width:900px; margin:8px auto 0; }
+.shopDone summary{ color:#dfe6e1; font-family:'Fraunces', serif; font-size:1.05rem; cursor:pointer; padding:10px 4px; }
+.shopDone summary span{ font-family:'Work Sans', sans-serif; font-size:12px; color:#a9b6ad; margin-left:6px; }
+.otherMarkets{ color:#a9b6ad; font-size:12.5px; margin:-6px 4px 16px; }
+
+/* Bottom-Sheet */
+.bsOverlay{ position:fixed; inset:0; background:rgba(20,28,24,.55); z-index:150; display:none; align-items:flex-end; justify-content:center; }
+.bsOverlay.show{ display:flex; }
+.bottomSheet{ background:var(--card); width:100%; max-width:560px; max-height:88vh; overflow-y:auto; border-radius:18px 18px 0 0; padding:8px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow:0 -20px 40px -20px rgba(0,0,0,.5); }
+.bsHandle{ width:44px; height:5px; border-radius:3px; background:var(--card-edge); margin:4px auto 10px; }
+.bsTitle{ font-family:'Fraunces', serif; font-size:1.35rem; margin:0 0 8px; }
+.bsBlock{ border-top:1px solid var(--card-edge); padding:12px 0; }
+.bsLabel{ font-family:'JetBrains Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin:2px 0 8px; }
+.bsRow{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:6px 0; }
+.bsBtn, .bsToggle{ font-family:'Work Sans', sans-serif; font-size:14px; min-height:44px; padding:8px 14px; border-radius:12px; border:1px solid var(--card-edge); background:#fff; color:var(--ink); cursor:pointer; }
+.bsBtn.primary{ background:var(--sage); border-color:var(--sage); color:#fff; font-weight:600; }
+.bsBtn.danger{ color:var(--paprika); }
+.bsToggle.on{ background:var(--mustard); border-color:var(--mustard); color:#241d0e; font-weight:600; }
+.bsInput{ font-family:'Work Sans', sans-serif; font-size:16px; padding:10px 12px; border-radius:10px; border:1px solid var(--card-edge); background:#fff; flex:1 1 160px; min-width:0; width:100%; margin-top:6px; }
+.bsRow .bsInput{ width:auto; margin-top:0; }
+.bsHint{ font-size:12px; color:var(--ink-soft); margin-top:4px; line-height:1.45; }
+.bsFoot{ border-top:1px solid var(--card-edge); padding-top:12px; }
+.bsFoot .bsBtn:last-child{ margin-left:auto; }
+.qtyStepper{ display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+.qtyStepper button{ width:52px; height:52px; border-radius:50%; border:1px solid var(--card-edge); background:#fff; font-size:24px; cursor:pointer; }
+.qtyStepper #bsQtyVal{ font-family:'JetBrains Mono', monospace; font-size:26px; font-weight:600; min-width:60px; text-align:center; }
+.qtyUnit{ font-size:15px; color:var(--ink-soft); }
+.marketEdit details summary{ cursor:pointer; font-size:13px; color:var(--ink-soft); margin-top:6px; }
+.aisleList{ margin:8px 0; padding-left:22px; }
+.aisleList li{ display:flex; align-items:center; gap:6px; padding:3px 0; font-size:14px; }
+.aisleList li span{ flex:1; }
+.aisleList button{ width:36px; height:36px; border-radius:8px; border:1px solid var(--card-edge); background:#fff; cursor:pointer; }
+.aisleList button:disabled{ opacity:.3; cursor:default; }
+
 /* Handy */
 @media (max-width:600px){
+  /* Tab-Leiste unten im Daumenbereich */
+  body{ padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+  .tabBar{
+    position:fixed !important; top:auto !important; left:0; right:0; bottom:0; z-index:120; display:grid !important; grid-template-columns:repeat(5, 1fr);
+    gap:0; padding:4px 4px calc(4px + env(safe-area-inset-bottom)) !important; max-width:none; margin:0; overflow:visible !important;
+    background:var(--pantry-800); border-top:1px solid rgba(255,255,255,.08); box-shadow:0 -8px 20px -10px rgba(0,0,0,.5);
+  }
+  .tabBar .tabBtn{ flex-direction:column; gap:2px; border-radius:12px; padding:7px 2px 6px !important; font-size:10.5px !important; background:none; position:relative; min-height:54px; justify-content:center; }
+  .tabBar .tabBtn .tabIcon{ font-size:21px; }
+  .tabBar .tabBtn.active{ background:rgba(255,255,255,.12); color:#fff; }
+  .tabBar .tabBtn .tabBadge{ position:absolute; top:3px; left:calc(50% + 6px); font-size:10px; padding:0 5px; }
+  /* Kopf nur bei den Rezepten (dort ist die Suche), sonst mehr Platz für die Liste */
+  body:not([data-tab="recipes"]) header.top{ display:none; }
+  header.top{ padding:12px 14px 8px; }
+  h1.title{ display:none; }
+  .search-wrap{ margin-top:0; padding:0; }
+  .search-wrap svg{ left:16px; }
+  .syncBar{ margin:8px auto 6px !important; }
+  .syncBar #syncToggleBtn{ display:none; }
+  #overlay{ padding:0; }
+  #overlay .sheet{ margin:0; min-height:100%; border-radius:0; border:none; padding:56px 18px calc(40px + env(safe-area-inset-bottom)); }
+  #overlay .sheet .closeBtn{ position:fixed; top:calc(10px + env(safe-area-inset-top)); right:12px; z-index:5; width:44px; height:44px; border-radius:50%; background:var(--card); box-shadow:0 4px 14px -4px rgba(0,0,0,.35); font-size:20px; }
+  .shopItems li .shopName{ font-size:16px; }
+  .tabSectionHead h2{ font-size:1.35rem; }
+  .bsFoot .bsBtn{ flex:1 1 auto; }
+  .undoToast{ bottom:calc(76px + env(safe-area-inset-bottom)); }
+  #tabShopping .tabSectionHead{ display:none; } /* Tab heißt schon „Einkaufen“: Platz für die Liste */
+  .marketBar{ margin-top:12px; }
+  .shopSuggest{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-bottom:12px; padding-bottom:2px; }
+  .shopSuggest::-webkit-scrollbar{ display:none; }
+  .suggestChip{ flex-shrink:0; white-space:nowrap; }
+  .suggestLabel{ display:none; }
+  .shoppingViewToggle{ flex-wrap:nowrap; margin-bottom:12px; }
+  .shoppingViewToggle .sortChip, .shopClearBtn{ font-size:11.5px; padding:7px 11px; white-space:nowrap; }
   header.top{ padding:18px 14px 12px; }
   .eyebrow, .subtitle, .search-hint{ display:none; }
   h1.title{ font-size:2rem; margin-bottom:10px; }
@@ -994,12 +1102,9 @@ footer{
   .sortBar{ margin:-4px 0 14px; }
   .tabSection{ padding-left:12px; padding-right:12px; }
   .tabSectionHead{ flex-wrap:wrap; gap:8px; }
-  .shopAddRow{ display:grid; grid-template-columns:110px minmax(0,1fr); }
-  .shopAddRow input#shopAddAmt, .shopAddRow input#shopAddName{ flex:none; width:100%; }
-  .shopAddRow input#shopAddName{ grid-column:1 / -1; order:-1; }
+  .shopAddRow{ flex-wrap:nowrap; }
   .shopAddRow input, .vorratAddRow input, .vEdit input{ font-size:16px; } /* kein Auto-Zoom auf dem iPhone */
-  .shopAddRow button{ padding:0 12px; }
-  .shopItems li{ padding:10px 8px 10px 4px; gap:4px; font-size:15px; }
+  .shopItems li{ padding:4px 2px 4px 4px; gap:4px; font-size:15px; }
   .vorratAddRow{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); }
   .vorratAddRow #vAddName{ grid-column:1 / -1; }
   .vorratAddRow #vAddUnit{ grid-column:1 / -1; }
@@ -1127,14 +1232,15 @@ footer{
     <div class="tabSectionHead">
       <h2>🛒 Einkaufsliste</h2>
     </div>
-    <div class="shopAddRow">
-      <input type="text" id="shopAddAmt" placeholder="Menge (z. B. 500 g)">
-      <input type="text" id="shopAddName" placeholder="Was brauchst du noch?">
-      <button onclick="addManualShoppingItem()">+ Hinzufügen</button>
-    </div>
+    <div class="marketBar" id="marketBar"></div>
+    <form class="shopAddRow" onsubmit="event.preventDefault(); addManualShoppingItem();">
+      <input type="text" id="shopAddName" placeholder="Artikel hinzufügen, z. B. 2 Dosen Mais" autocomplete="off" enterkeyhint="done" oninput="renderShopSuggest()">
+      <button type="submit" aria-label="Hinzufügen">＋</button>
+    </form>
+    <div class="shopSuggest" id="shopSuggest"></div>
     <div class="shoppingViewToggle">
+      <div class="sortChip" id="shopViewMarket">Nach Gang</div>
       <div class="sortChip" id="shopViewRecipe">Nach Rezept</div>
-      <div class="sortChip" id="shopViewMarket">Supermarkt-Reihenfolge</div>
       <button class="secondary shopClearBtn" onclick="clearShoppingList()">Liste leeren</button>
     </div>
     <div id="shoppingContent"></div>
@@ -1159,7 +1265,12 @@ footer{
   </section>
 
   <section id="tabLog" class="tabSection" style="display:none;">
-    <div class="tabSectionHead"><h2>📜 Log</h2></div>
+    <div class="tabSectionHead"><h2>⋯ Mehr</h2></div>
+    <div class="moreActions">
+      <button onclick="toggleSyncPanel(true)">🔄 Speicher &amp; Sync</button>
+      <button onclick="openMarketSheet()">🏪 Märkte &amp; Gänge</button>
+    </div>
+    <h3 class="moreHead">📜 Log</h3>
     <div id="logContent"></div>
   </section>
 
@@ -1174,6 +1285,11 @@ footer{
 
 <div id="overlay">
   <div class="sheet" id="sheetContent"></div>
+</div>
+
+<!-- Bottom-Sheet für Artikel (Menge, Märkte, Gang, Markierungen) und Märkte -->
+<div id="bsOverlay" class="bsOverlay" onclick="if(event.target === this) closeBottomSheet()">
+  <div class="bottomSheet" id="bottomSheet" role="dialog" aria-modal="true"></div>
 </div>
 
 
@@ -1768,29 +1884,47 @@ function deleteRecipe(id){
 let activeTab = "recipes";
 
 const TAB_DEFS = [
-  {key:"recipes", label:"📖 Rezepte"},
-  {key:"planned", label:"📅 Geplant"},
-  {key:"shopping", label:"🛒 Einkaufsliste"},
-  {key:"vorrat", label:"🥫 Vorrat"},
-  {key:"log", label:"📜 Log"}
+  {key:"shopping", icon:"🛒", label:"Einkaufen"},
+  {key:"planned", icon:"📅", label:"Geplant"},
+  {key:"recipes", icon:"📖", label:"Rezepte"},
+  {key:"vorrat", icon:"🥫", label:"Vorrat"},
+  {key:"log", icon:"⋯", label:"Mehr"}
 ];
+const isPhone = () => window.matchMedia("(max-width:600px)").matches;
 
 function renderTabBar(){
   const bar = document.getElementById('tabBar');
   const plannedCount = loadPlan().filter(p => p.date >= todayStr()).length;
-  const shoppingCount = loadShoppingList().length;
+  const shoppingCount = loadShoppingList().filter(i => !i.checked).length; // nur was noch offen ist
   const vorratCount = loadVorrat().filter(v => ["empty","low"].includes(vorratStatus(v))).length; // nur was dringend fehlt
   bar.innerHTML = TAB_DEFS.map(t=>{
     const count = t.key === "planned" ? plannedCount : t.key === "shopping" ? shoppingCount : t.key === "vorrat" ? vorratCount : 0;
-    return `<button class="tabBtn${activeTab===t.key ? ' active':''}" data-tab="${t.key}">${t.label}${count ? `<span class="tabBadge">${count}</span>` : ""}</button>`;
+    const warn = t.key === "log" && Store.mode === "drive" && (Store.errKind || (Store.loaded && !Drive.valid())); // Sync-Problem: Punkt am „Mehr“
+    return `<button class="tabBtn${activeTab===t.key ? ' active':''}" data-tab="${t.key}"><span class="tabIcon">${t.icon}</span><span class="tabLabel">${t.label}</span>${count ? `<span class="tabBadge">${count}</span>` : warn ? `<span class="tabBadge">!</span>` : ""}</button>`;
   }).join("");
   bar.querySelectorAll('.tabBtn').forEach(btn=>{
     btn.onclick = ()=> switchTab(btn.dataset.tab);
   });
 }
 
+/* Im Laden: Bildschirm bleibt an, solange die Einkaufsliste offen ist (wo der Browser das kann) */
+let wakeLock = null, wantWake = false;
+async function keepScreenOn(on){
+  wantWake = on;
+  try{
+    if(on && !wakeLock && "wakeLock" in navigator && document.visibilityState === "visible"){
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    } else if(!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
+  } catch(e){ wakeLock = null; }
+}
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && wantWake) keepScreenOn(true); });
+
 function switchTab(key){
+  if(activeTab !== key) window.scrollTo(0, 0);
   activeTab = key;
+  document.body.dataset.tab = key;
+  keepScreenOn(key === "shopping");
   document.getElementById('tabRecipes').style.display = key === "recipes" ? "" : "none";
   document.getElementById('tabPlanned').style.display = key === "planned" ? "" : "none";
   document.getElementById('tabShopping').style.display = key === "shopping" ? "" : "none";
@@ -2256,7 +2390,7 @@ function openPlanForRecipe(recipeId){
 
 /* ---------- Einkaufsliste (localStorage) ---------- */
 const SHOPPING_KEY = "kochbuch_einkaufsliste";
-let shoppingView = "byRecipe"; // 'byRecipe' | 'bySupermarket'
+let shoppingView = "bySupermarket"; // 'byRecipe' | 'bySupermarket' · Standard: nach Gang im Supermarkt
 
 function loadShoppingList(){
   try{
@@ -2358,12 +2492,18 @@ function onIngredientClick(recipeId, idx, liEl){
 
 function addToShoppingList(recipeTitle, name, amountText, liEl){
   const list = loadShoppingList();
-  list.push({
-    id: 'i' + Date.now() + Math.floor(Math.random()*1000),
-    recipeTitle, name, amountText, checked:false
-  });
+  // Gleicher Artikel für dasselbe Rezept (bzw. selbst hinzugefügt) noch offen? Dann Menge addieren statt doppelt eintragen.
+  const k = artKey(name), same = list.find(i => !i.checked && !i.vorratId && i.recipeTitle === recipeTitle && artKey(i.name) === k);
+  let merged = false;
+  if(same){
+    const a = parseShopAmount(same.amountText), b = parseShopAmount(amountText);
+    if(a && b && a.k === b.k){ same.amountText = `${fmtQty(a.n + b.n)} ${a.u}`.trim(); merged = true; }
+    else if(!amountText || !b || same.amountText === amountText){ merged = true; } // „nach Bedarf“ o. ä.: steht schon drauf
+  }
+  if(!merged) list.push({ id: 'i' + Date.now() + Math.floor(Math.random()*1000), recipeTitle, name, amountText, checked:false });
   saveShoppingList(list);
-  logEvent(`🛒 Auf die Liste: ${name}${amountText ? " (" + amountText + ")" : ""}${recipeTitle && recipeTitle !== "Selbst hinzugefügt" ? " · " + recipeTitle : ""}`);
+  noteArtikel(name, amountText);
+  logEvent(`🛒 Auf die Liste: ${name}${amountText ? " (" + amountText + ")" : ""}${recipeTitle && recipeTitle !== "Selbst hinzugefügt" ? " · " + recipeTitle : ""}${merged ? " · zusammengeführt" : ""}`);
   recordActivity('shopping');
   renderTabBar();
   if(liEl){
@@ -2373,16 +2513,27 @@ function addToShoppingList(recipeTitle, name, amountText, liEl){
   if(activeTab === "shopping") renderShoppingTab();
 }
 
-function addManualShoppingItem(){
-  const amtInput = document.getElementById('shopAddAmt');
+/* Freitext wie „2 Dosen Mais“, „500 g Hack“ oder „Milch“ in Menge und Artikel zerlegen.
+   Ohne bekannte Einheit („3 Zwiebeln“) wird nur die Zahl zur Menge. */
+const SHOP_UNITS = /^(g|gr|kg|ml|l|liter|dosen?|packung(en)?|pck|pkg|packs?|becher|gl(a|ä)s(er)?|flaschen?|st(ü|u)ck|stk|bund|beutel|t(ü|u)ten?|netz(e)?|schalen?|tafeln?|kisten?|rollen?|tuben?|eimer|kopf|k(ö|o)pfe|zehen?|scheiben?|schiffchen)\.?$/i;
+function parseShopInput(text){
+  const t = String(text || "").trim().replace(/\s+/g, " ");
+  const m = t.match(/^(\d+(?:[.,]\d+)?)\s*(\S+)?\s*(.*)$/);
+  if(!m) return { name:t, amt:"" };
+  const [, num, w2 = "", rest] = m;
+  if(w2 && SHOP_UNITS.test(w2) && rest) return { name:rest, amt:`${num} ${w2}` };
+  return { name:[w2, rest].filter(Boolean).join(" ") || t, amt:w2 ? num : "" };
+}
+
+function addManualShoppingItem(text){
   const nameInput = document.getElementById('shopAddName');
-  const name = nameInput.value.trim();
+  const { name, amt } = parseShopInput(text != null ? text : nameInput.value);
   if(!name){ nameInput.focus(); return; }
-  const amt = amtInput.value.trim();
-  addToShoppingList("Selbst hinzugefügt", name, amt);
-  amtInput.value = "";
+  const art = loadArtikel().items[artKey(name)];
+  addToShoppingList("Selbst hinzugefügt", art?.name || name, amt || art?.amt || "");
   nameInput.value = "";
-  nameInput.focus();
+  renderShopSuggest();
+  if(text == null) nameInput.focus();
 }
 
 function afterShoppingChange(){
@@ -2527,73 +2678,407 @@ function supermarketCategory(name){
   if(!vegan && /(hackfleisch|tatar|putenbrust|h[aä]hnchen|rinderhack|schinken|speck|fleischwurst|d[oö]rrfleisch|w[uü]rstchen|gefl[uü]gel|fisch|lachs|kaviar)/.test(n)) return SUPERMARKET_ORDER[2];
   if(/(tiefk[uü]hl|\btk\b|edamame)/.test(n)) return SUPERMARKET_ORDER[4];
   if(/(milch|sahne|schmand|joghurt|quark|k[aä]se|butter\b|\bei\b|eier|mascarpone|feta|mozzarella|frischk[aä]se|cr[eè]me|buttermilch|gorgonzola|parmesan|gouda|schmelzk[aä]se)/.test(n)) return SUPERMARKET_ORDER[3];
-  if(/(mehl|zucker|nudeln|spaghetti|penne|farfalle|fusilli|reis|hafer|mais \(konserve\)|bohnen|kichererbsen|linsen|konserve|dose|tomatenmark|passierte tomaten|br[uü]he|panko|semmelbr[oö]sel|hefe(?!flocken)|backpulver|vanillezucker|schokolade|cookies|wraps|br[oö]tchen|tortilla)/.test(n)) return SUPERMARKET_ORDER[5];
+  if(/(mehl|zucker|nudeln|spaghetti|penne|farfalle|fusilli|reis|hafer|mais \(konserve\)|bohnen|kichererbsen|linsen|konserve|dose|tomatenmark|passierte tomaten|gehackte tomaten|st[uü]ckige tomaten|pizzatomaten|br[uü]he|panko|semmelbr[oö]sel|hefe(?!flocken)|backpulver|vanillezucker|schokolade|cookies|wraps|br[oö]tchen|tortilla)/.test(n)) return SUPERMARKET_ORDER[5];
   if(/(salz|pfeffer|paprikapulver|chili|curry|kreuzk[uü]mmel|zimt|muskat|gew[uü]rz|senf|essig|[oö]l\b|honig|ketchup|sojasauce|ajvar|sambal|worcester|hefeflocken)/.test(n)) return SUPERMARKET_ORDER[6];
   if(/(brot|br[oö]tchen|baguette|toast)/.test(n)) return SUPERMARKET_ORDER[1];
   if(/(zwiebel|knoblauch|paprika\b|tomate|gurke|salat|kohl|kraut|brokkoli|blumenkohl|k[uü]rbis|karotte|m[oö]hre|lauch|sellerie|pilz|champignon|zitrone|apfel|traube|erdbeere|spargel|petersilie|basilikum|rosmarin|thymian|ingwer|spinat|kartoffel|chilischote|minze)/.test(n)) return SUPERMARKET_ORDER[0];
   return SUPERMARKET_ORDER[7];
 }
 
+/* ---------- Artikelstamm & Märkte (artikel.json in Drive) ----------
+   items: je Artikel (Schlüssel = Grundname, Vorrats-Aliasse zählen zum Vorratsartikel)
+     { name, cat?: Gang, markets?: [Markt-IDs], offer?: auf Angebot achten, note?, n: wie oft auf der Liste, t: zuletzt, amt: letzte Menge, u: zuletzt bearbeitet }
+   markets: [{ id, name, order: [Gänge in Laufreihenfolge], removed? }]
+   Ein Artikel ohne Markt gilt in jedem Markt. Mit Märkten erscheint er nur dort (und unter „Alle“). */
+const ARTIKEL_KEY = "kochbuch_artikel";
+const MARKET_SEL_KEY = "kb-shopmarket"; // gewählter Markt: pro Gerät
+function loadArtikel(){
+  try{ const a = JSON.parse(localStorage.getItem(ARTIKEL_KEY) || "null"); if(a && a.items) return { markets:a.markets || [], items:a.items }; } catch(e){}
+  return { markets:[], items:{} };
+}
+function saveArtikel(a){ try{ localStorage.setItem(ARTIKEL_KEY, JSON.stringify(a)); } catch(e){} Store.touch("artikel"); }
+// Zwei Geräte gleichzeitig: Märkte und Artikel vereinigen, bei Einstellungen gilt die zuletzt bearbeitete Fassung, Zähler das Maximum
+function mergeArtikel(remote, local){
+  const A = remote && remote.items ? remote : { markets:[], items:{} }, B = local && local.items ? local : { markets:[], items:{} };
+  const pick = (x, y) => !x ? y : !y ? x : ((x.u || "") >= (y.u || "") ? x : y);
+  const markets = new Map();
+  [...A.markets, ...B.markets].forEach(m => markets.set(m.id, pick(markets.get(m.id), m)));
+  const items = { ...A.items };
+  Object.entries(B.items).forEach(([k, b]) => {
+    const a = items[k];
+    if(!a){ items[k] = b; return; }
+    items[k] = { ...pick(a, b), n:Math.max(a.n || 0, b.n || 0), t:[a.t || "", b.t || ""].sort().pop() };
+  });
+  return { markets:[...markets.values()], items };
+}
+function artKey(name){ const v = findVorrat(name); return ingBase(v ? v.name : name); }
+function activeMarkets(a){ return (a || loadArtikel()).markets.filter(m => !m.removed); }
+function selectedMarket(a){
+  let id = ""; try{ id = localStorage.getItem(MARKET_SEL_KEY) || ""; } catch(e){}
+  return activeMarkets(a).find(m => m.id === id) || null;
+}
+function selectMarket(id){ try{ localStorage.setItem(MARKET_SEL_KEY, id || ""); } catch(e){} renderShoppingTab(); }
+function marketOrder(m){
+  const base = m && m.order && m.order.length ? m.order : SUPERMARKET_ORDER;
+  return [...base, ...SUPERMARKET_ORDER.filter(c => !base.includes(c))];
+}
+function itemCat(name, art){ return (art && art.cat) || supermarketCategory(name); }
+// Gehört der Artikel in diesen Markt? Ohne Zuordnung: überall.
+function inMarket(art, m){ return !m || !art || !art.markets || !art.markets.length || art.markets.includes(m.id); }
+
+// Jede Aufnahme auf die Liste zählt: daraus entstehen die Vorschläge
+function noteArtikel(name, amt){
+  if(Store.mode === "drive" && (!Store.loaded || Store.errKind)) return;
+  const a = loadArtikel(), k = artKey(name);
+  if(!k) return;
+  const it = a.items[k] || { name:String(name).split(/[,(]/)[0].trim(), n:0 };
+  it.n = (it.n || 0) + 1; it.t = new Date().toISOString();
+  if(amt && parseShopAmount(amt)) it.amt = amt;
+  a.items[k] = it;
+  saveArtikel(a);
+}
+function updateArtikel(name, fields){
+  const a = loadArtikel(), k = artKey(name);
+  a.items[k] = { name:String(name).split(/[,(]/)[0].trim(), n:0, ...(a.items[k] || {}), ...fields, u:new Date().toISOString() };
+  saveArtikel(a);
+}
+
+/* Startbestand einmalig aus dem, was schon da ist: Log (was auf die Liste kam bzw. abgehakt wurde),
+   aktuelle Einkaufsliste und Vorrat. Läuft nur, solange der Artikelstamm leer ist. */
+function seedArtikel(){
+  if(Store.mode === "drive" && (!Store.loaded || Store.errKind)) return;
+  const a = loadArtikel();
+  if(Object.keys(a.items).length) return;
+  const add = (name, amt, t) => {
+    name = String(name || "").trim();
+    const k = name && artKey(name);
+    if(!k || /^\d/.test(name)) return;
+    const it = a.items[k] || { name:name.split(/[,(]/)[0].trim(), n:0 };
+    it.n++; if(t && (!it.t || t > it.t)) it.t = t;
+    if(amt && parseShopAmount(amt) && !it.amt) it.amt = amt;
+    a.items[k] = it;
+  };
+  loadLog().forEach(e => {
+    let m = String(e.a || "").match(/^🛒 Auf die Liste: (.+?)(?: \(([^)]*)\))?(?: · .*)?$/);
+    if(m){ add(m[1], m[2], e.t); return; }
+    m = String(e.a || "").match(/^✅ Abgehakt: (.+?)(?: \(([^)]*)\))?$/);
+    if(m) m[1].split(", ").forEach(n => add(n, m[2], e.t));
+  });
+  loadShoppingList().forEach(i => add(i.name, i.amountText));
+  loadVorrat().forEach(v => { if(!a.items[artKey(v.name)]) add(v.name); });
+  if(Object.keys(a.items).length) saveArtikel(a);
+}
+
+/* Vorschläge unter dem Eingabefeld: beim Tippen passende Artikel, sonst die häufigsten, die nicht schon offen auf der Liste stehen */
+function renderShopSuggest(){
+  const box = document.getElementById('shopSuggest');
+  if(!box) return;
+  const q = ingBase(document.getElementById('shopAddName').value.replace(/^\d+(?:[.,]\d+)?\s*/, ""));
+  const a = loadArtikel(), m = selectedMarket(a);
+  const open = new Set(loadShoppingList().filter(i => !i.checked).map(i => artKey(i.name)));
+  let cands = Object.entries(a.items).filter(([k, it]) => !open.has(k) && inMarket(it, m));
+  if(q) cands = cands.filter(([k, it]) => k.includes(q) || ingBase(it.name).includes(q));
+  cands.sort((x, y) => (q ? (x[0].startsWith(q) ? 0 : 1) - (y[0].startsWith(q) ? 0 : 1) : 0) || (y[1].n || 0) - (x[1].n || 0) || (y[1].t || "").localeCompare(x[1].t || ""));
+  const top = cands.slice(0, q ? 8 : 12);
+  box.innerHTML = top.length
+    ? `${q ? "" : `<span class="suggestLabel">Häufig gekauft:</span>`}${top.map(([k, it]) =>
+        `<button class="suggestChip${it.offer ? " offer" : ""}" onclick="addManualShoppingItem('${jsEscape(it.name)}')">＋ ${escHtml(it.name)}${it.offer ? " 🏷" : ""}</button>`).join("")}`
+    : "";
+}
+
+function renderMarketBar(){
+  const bar = document.getElementById('marketBar');
+  if(!bar) return;
+  const a = loadArtikel(), ms = activeMarkets(a), sel = selectedMarket(a);
+  if(!ms.length){ bar.innerHTML = `<button class="marketChip" onclick="openMarketSheet()">🏪 Supermärkte anlegen</button>`; return; }
+  const open = loadShoppingList().filter(i => !i.checked);
+  const count = m => new Set(open.filter(i => inMarket(a.items[artKey(i.name)], m)).map(i => artKey(i.name))).size;
+  bar.innerHTML = [`<button class="marketChip${sel ? "" : " active"}" onclick="selectMarket('')">Alle</button>`,
+    ...ms.map(m => `<button class="marketChip${sel && sel.id === m.id ? " active" : ""}" onclick="selectMarket('${m.id}')">🏪 ${escHtml(m.name)} <span class="marketCount">${count(m)}</span></button>`),
+    `<button class="marketChip" onclick="openMarketSheet()" aria-label="Märkte und Gänge verwalten">⚙</button>`].join("");
+}
+
 function renderShoppingTab(){
+  seedArtikel();
   document.getElementById('shopViewRecipe').classList.toggle('active', shoppingView === "byRecipe");
   document.getElementById('shopViewMarket').classList.toggle('active', shoppingView === "bySupermarket");
+  renderMarketBar();
+  renderShopSuggest();
   const content = document.getElementById('shoppingContent');
-  const list = loadShoppingList();
-  if(list.length === 0){
-    content.innerHTML = `<div class="shoppingEmpty">Noch leer. Geh in ein Rezept und klick Zutaten an, um sie hier zu sammeln.</div>`;
+  const all = loadShoppingList();
+  if(all.length === 0){
+    content.innerHTML = `<div class="shoppingEmpty">Die Liste ist leer. Oben Artikel eintippen oder einen Vorschlag antippen, oder in einem Rezept Zutaten anklicken.</div>`;
     return;
   }
+  const vorrat = loadVorrat(), A = loadArtikel(), market = selectedMarket(A);
+  const artOf = i => A.items[artKey(i.name)];
+  // Artikel, die nur in anderen Märkten zu haben sind, ausblenden (abgehakte bleiben sichtbar)
+  const hidden = all.filter(i => !i.checked && !inMarket(artOf(i), market));
+  const list = all.filter(i => i.checked || inMarket(artOf(i), market));
 
-  const vorrat = loadVorrat();
-  let groups = {};
-  if(shoppingView === "byRecipe"){
-    list.forEach(item=>{
-      const key = item.recipeTitle;
-      if(!groups[key]) groups[key] = [];
-      groups[key].push(shopRow([item], vorrat));
-    });
-  } else {
-    // gleiche Artikel (gleicher Name oder derselbe Vorratsartikel) werden zu einer Zeile zusammengefasst
+  const toRows = items => {
     const rows = new Map();
-    list.forEach(item=>{
+    items.forEach(item => {
       const art = (item.vorratId && vorrat.find(v => v.id === item.vorratId)) || findVorrat(item.name, vorrat);
-      const k = art ? "v:" + art.id : "n:" + ingBase(item.name);
+      const k = (item.checked ? "c:" : "o:") + (art ? "v:" + art.id : "n:" + ingBase(item.name));
       if(!rows.has(k)) rows.set(k, []);
       rows.get(k).push(item);
     });
-    rows.forEach(items => {
-      const row = shopRow(items, vorrat);
-      const key = supermarketCategory(row.name);
-      if(!groups[key]) groups[key] = [];
-      groups[key].push(row);
-    });
-    Object.values(groups).forEach(g => g.sort((a,b) => a.checked - b.checked || a.name.localeCompare(b.name, 'de')));
+    return [...rows.values()].map(items => ({ ...shopRow(items, vorrat), meta:artOf(items[0]) || null, urgent:items.some(i => i.urgent) }));
+  };
+  let groups = {}, orderedKeys;
+  const open = list.filter(i => !i.checked), done = list.filter(i => i.checked);
+  if(shoppingView === "byRecipe"){
+    open.forEach(item => (groups[item.recipeTitle || "Selbst hinzugefügt"] ||= []).push(item));
+    Object.keys(groups).forEach(k => groups[k] = groups[k].map(i => ({ ...shopRow([i], vorrat), meta:artOf(i) || null, urgent:!!i.urgent })));
+    orderedKeys = Object.keys(groups).sort((a,b)=> a.localeCompare(b,'de'));
+  } else {
+    // gleiche Artikel (gleicher Name oder derselbe Vorratsartikel) werden zu einer Zeile zusammengefasst
+    toRows(open).forEach(row => (groups[itemCat(row.name, row.meta)] ||= []).push(row));
+    Object.values(groups).forEach(g => g.sort((a,b) => b.urgent - a.urgent || a.name.localeCompare(b.name, 'de')));
+    orderedKeys = marketOrder(market).filter(k => groups[k]);
+    Object.keys(groups).forEach(k => { if(!orderedKeys.includes(k)) orderedKeys.push(k); });
   }
+  const doneRows = toRows(done);
+  const otherMarkets = hidden.length ? (() => {
+    const by = new Map();
+    hidden.forEach(i => (artOf(i).markets || []).forEach(id => { const m = activeMarkets(A).find(x => x.id === id); if(m) by.set(m.name, (by.get(m.name) || 0) + 1); }));
+    return `<div class="otherMarkets">Ausgeblendet, gibt's woanders: ${[...by].map(([n, c]) => `${escHtml(n)} (${c})`).join(", ")}</div>`;
+  })() : "";
 
-  const orderedKeys = shoppingView === "bySupermarket"
-    ? SUPERMARKET_ORDER.filter(k => groups[k])
-    : Object.keys(groups).sort((a,b)=> a.localeCompare(b,'de'));
-
-  content.innerHTML = `<div class="shoppingGroups">${orderedKeys.map(key=>`
+  content.innerHTML = `<div class="shoppingGroups">
+    ${open.length ? "" : `<div class="shoppingEmpty">🎉 Alles im Wagen${market ? ` für ${escHtml(market.name)}` : ""}.</div>`}
+    ${orderedKeys.map(key => `
     <div class="shopGroup">
-      <h3>${key}</h3>
-      <ul class="shopItems">
-        ${groups[key].map(row=>`
-          <li class="${row.checked ? 'checked':''}">
-            <label class="shopCheck"><input type="checkbox" ${row.checked ? 'checked':''} onchange="toggleShoppingGroup('${row.ids}')" aria-label="${escHtml(row.name)} abhaken"></label>
-            <div class="shopMain" onclick="toggleShoppingGroup('${row.ids}')">
-              <div class="shopLine"><span class="shopAmt">${escHtml(row.amount)}</span><span class="shopName">${escHtml(row.name)}</span></div>
-              ${shoppingView === "bySupermarket" && row.sources ? `<div class="shopSource">${escHtml(row.sources)}</div>` : ""}
-              ${row.art ? `<div class="shopStock ${vorratStatus(row.art)}" title="Aktueller Bestand im Vorrat${row.refill ? ' – Abhaken erhöht ihn' : ''}">📦 ${fmtQty(row.art.stock || 0)} ${escHtml(row.art.unit || "")} da${row.art.max != null ? ` · Ziel ${fmtQty(row.art.max)}` : ""}</div>` : ""}
-            </div>
-            ${row.art ? "" : `<button class="shopVorratBtn" onclick="markShoppingItemAsVorrat('${row.items[0].id}')" title="Als Vorrat markieren: kommt dann nur noch auf die Liste, wenn er ausgeht" aria-label="Als Vorrat markieren">📦</button>`}
-            <button class="shopRemove" onclick="removeShoppingItems('${row.ids}')" title="Entfernen" aria-label="Entfernen">✕</button>
-          </li>
-        `).join("")}
-      </ul>
-    </div>
-  `).join("")}</div>`;
+      <h3>${escHtml(key)}</h3>
+      <ul class="shopItems">${groups[key].map(row => shopRowHtml(row)).join("")}</ul>
+    </div>`).join("")}
+    ${otherMarkets}
+    ${doneRows.length ? `<details class="shopDone"${done.length <= 3 ? " open" : ""}>
+      <summary>✓ Im Wagen (${doneRows.length}) <span>antippen = zurück auf die Liste</span></summary>
+      <ul class="shopItems done">${doneRows.map(row => shopRowHtml(row)).join("")}</ul>
+    </details>` : ""}
+  </div>`;
 }
+
+function shopRowHtml(row){
+  const meta = row.meta || {};
+  const sub = [
+    shoppingView === "bySupermarket" && row.sources ? `<span class="shopSource">${escHtml(row.sources)}</span>` : "",
+    row.art ? `<span class="shopStock ${vorratStatus(row.art)}" title="Aktueller Bestand im Vorrat${row.refill ? ' – Abhaken erhöht ihn' : ''}">📦 ${fmtQty(row.art.stock || 0)} ${escHtml(row.art.unit || "")} da${row.art.max != null ? ` · Ziel ${fmtQty(row.art.max)}` : ""}</span>` : "",
+    meta.note ? `<span class="shopNote">📝 ${escHtml(meta.note)}</span>` : ""
+  ].filter(Boolean).join("");
+  return `<li class="${row.checked ? 'checked' : ''}${row.urgent ? ' urgent' : ''}${meta.offer ? ' offer' : ''}">
+    <button class="shopTick" onclick="toggleShoppingGroup('${row.ids}')" aria-label="${escHtml(row.name)} ${row.checked ? 'zurück auf die Liste' : 'abhaken'}">${row.checked ? "✓" : ""}</button>
+    <div class="shopMain" onclick="toggleShoppingGroup('${row.ids}')">
+      <div class="shopLine"><span class="shopName">${escHtml(row.name)}</span>${row.urgent ? `<span class="shopFlag urgent">❗ dringend</span>` : ""}${meta.offer ? `<span class="shopFlag offer">🏷 Angebot?</span>` : ""}</div>
+      ${sub ? `<div class="shopSub">${sub}</div>` : ""}
+    </div>
+    ${row.amount ? `<button class="shopAmt" onclick="openItemSheet('${row.ids}')" aria-label="Menge ändern">${escHtml(row.amount)}</button>` : ""}
+    <button class="shopMore" onclick="openItemSheet('${row.ids}')" aria-label="${escHtml(row.name)} bearbeiten">⋯</button>
+  </li>`;
+}
+
+/* ---------- Bottom-Sheet ---------- */
+function openBottomSheet(html){
+  document.getElementById('bottomSheet').innerHTML = `<div class="bsHandle"></div>${html}`;
+  document.getElementById('bsOverlay').classList.add('show');
+}
+function closeBottomSheet(){ document.getElementById('bsOverlay').classList.remove('show'); bsState = null; }
+let bsState = null;
+
+// Zahl-Menge einer Zeile (alle Einträge gleiche Einheit), sonst null
+function rowQty(items){
+  let n = 0, u = null, k = null;
+  for(const i of items){
+    const a = parseShopAmount(i.amountText);
+    if(!a || (k != null && a.k !== k)) return null;
+    n += a.n; u = u ?? a.u; k = a.k;
+  }
+  return { n:roundQty(n), u, k };
+}
+function qtyStep(q){ return q && (q.k === "g" || q.k === "ml") ? (q.n >= 500 ? 100 : 50) : 1; }
+
+function openItemSheet(idsCsv){
+  const ids = String(idsCsv).split(","), list = loadShoppingList();
+  const items = list.filter(i => ids.includes(i.id));
+  if(!items.length) return;
+  const A = loadArtikel(), name = items[0].name, meta = A.items[artKey(name)] || {};
+  const q = rowQty(items), vorrat = loadVorrat(), isVorrat = items.some(i => i.vorratId) || !!findVorrat(name, vorrat);
+  const cat = itemCat(name, meta), m = selectedMarket(A), cats = marketOrder(m);
+  if(!cats.includes(cat)) cats.push(cat);
+  bsState = { ids, n:q ? q.n : null, q };
+  const ms = activeMarkets(A);
+  openBottomSheet(`
+    <h3 class="bsTitle">${escHtml(shopRow(items, vorrat).name)}</h3>
+    ${q ? `<div class="bsBlock">
+      <div class="bsLabel">Menge${items.length > 1 ? ` (zusammen aus ${items.length} Einträgen)` : ""}</div>
+      <div class="qtyStepper">
+        <button onclick="bsQty(-1)" aria-label="weniger">−</button>
+        <span id="bsQtyVal">${fmtQty(q.n)}</span><span class="qtyUnit">${escHtml(q.u || "")}</span>
+        <button onclick="bsQty(1)" aria-label="mehr">＋</button>
+      </div>
+      <div class="bsRow">
+        <button class="bsBtn" onclick="bsSaveQty()">Menge ändern</button>
+        ${items.every(i => !i.checked) ? `<button class="bsBtn primary" onclick="bsBuy()">✓ So viel gekauft</button>` : ""}
+      </div>
+      <div class="bsHint">Weniger bekommen als geplant? Menge einstellen und „So viel gekauft“: der Rest bleibt auf der Liste.</div>
+    </div>` : `<div class="bsBlock"><div class="bsLabel">Menge</div><div>${escHtml(items.map(i => i.amountText).filter(Boolean).join(" + ") || "ohne Menge")}</div></div>`}
+    <div class="bsBlock">
+      <div class="bsLabel">Markierungen</div>
+      <div class="bsRow">
+        <button class="bsToggle${items.some(i => i.urgent) ? " on" : ""}" onclick="bsUrgent()">❗ Dringend</button>
+        <button class="bsToggle${meta.offer ? " on" : ""}" onclick="bsArt({ offer:${!meta.offer} })">🏷 Auf Angebot achten</button>
+      </div>
+      <input class="bsInput" id="bsNote" placeholder="Notiz, z. B. Marke oder Größe" value="${escHtml(meta.note || "")}" onchange="bsArt({ note:this.value.trim() })">
+    </div>
+    <div class="bsBlock">
+      <div class="bsLabel">Gibt's bei${ms.length ? "" : ` · noch keine Märkte angelegt`}</div>
+      <div class="bsRow">${ms.map(mk => `<button class="bsToggle${(meta.markets || []).includes(mk.id) ? " on" : ""}" onclick="bsMarket('${mk.id}')">🏪 ${escHtml(mk.name)}</button>`).join("")}
+        <button class="bsBtn" onclick="openMarketSheet()">＋ Märkte verwalten</button></div>
+      <div class="bsHint">Nichts ausgewählt = in jedem Markt.</div>
+      <div class="bsLabel">Gang${m ? ` bei ${escHtml(m.name)}` : ""}</div>
+      <select class="bsInput" onchange="bsArt({ cat:this.value })">${cats.map(c => `<option${c === cat ? " selected" : ""}>${escHtml(c)}</option>`).join("")}</select>
+    </div>
+    <div class="bsRow bsFoot">
+      ${isVorrat ? "" : `<button class="bsBtn" onclick="markShoppingItemAsVorrat('${items[0].id}'); closeBottomSheet();">📦 Als Vorrat führen</button>`}
+      <button class="bsBtn danger" onclick="removeShoppingItems('${ids.join(",")}'); closeBottomSheet();">🗑 Von der Liste löschen</button>
+      <button class="bsBtn" onclick="closeBottomSheet()">Fertig</button>
+    </div>`);
+}
+function bsQty(dir){
+  if(!bsState || bsState.n == null) return;
+  bsState.n = Math.max(0, roundQty(bsState.n + dir * qtyStep(bsState.q)));
+  document.getElementById('bsQtyVal').textContent = fmtQty(bsState.n);
+}
+function bsArt(fields){
+  if(!bsState) return;
+  const items = loadShoppingList().filter(i => bsState.ids.includes(i.id));
+  if(!items.length) return;
+  updateArtikel(items[0].name, fields);
+  const ids = bsState.ids.join(",");
+  renderShoppingTab(); openItemSheet(ids);
+}
+function bsMarket(id){
+  if(!bsState) return;
+  const items = loadShoppingList().filter(i => bsState.ids.includes(i.id));
+  if(!items.length) return;
+  const cur = (loadArtikel().items[artKey(items[0].name)] || {}).markets || [];
+  bsArt({ markets: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id] });
+}
+function bsUrgent(){
+  if(!bsState) return;
+  const ids = bsState.ids, list = loadShoppingList(), items = list.filter(i => ids.includes(i.id));
+  const on = !items.some(i => i.urgent);
+  items.forEach(i => { if(on) i.urgent = true; else delete i.urgent; });
+  saveShoppingList(list);
+  renderShoppingTab(); openItemSheet(ids.join(","));
+}
+function bsSaveQty(){ if(bsState){ setRowAmount(bsState.ids, bsState.n); closeBottomSheet(); } }
+function bsBuy(){ if(bsState){ buyRow(bsState.ids, bsState.n); closeBottomSheet(); } }
+
+const amtText = (n, u) => `${fmtQty(n)} ${u || ""}`.trim();
+// Menge einer Zeile neu setzen: mehr -> beim ersten Eintrag dazu, weniger -> von hinten abziehen (Einträge auf 0 fallen weg)
+function setRowAmount(ids, n){
+  const snap = takeSnapshot(), list = loadShoppingList(), items = list.filter(i => ids.includes(i.id));
+  const q = rowQty(items);
+  if(!q || n == null || n === q.n) return;
+  let diff = roundQty(n - q.n);
+  const setAmt = (i, x) => { const a = parseShopAmount(i.amountText); i.amountText = amtText(x, a.u); if(i.vorratId) i.qty = x; };
+  if(diff > 0) setAmt(items[0], roundQty(parseShopAmount(items[0].amountText).n + diff));
+  const drop = new Set();
+  for(let k = items.length - 1; k >= 0 && diff < 0; k--){
+    const a = parseShopAmount(items[k].amountText), take = Math.min(a.n, -diff);
+    diff = roundQty(diff + take);
+    if(roundQty(a.n - take) <= 0) drop.add(items[k].id); else setAmt(items[k], roundQty(a.n - take));
+  }
+  saveShoppingList(list.filter(i => !drop.has(i.id)));
+  logEvent(`✏ Menge geändert: ${items[0].name} ${amtText(q.n, q.u)} → ${amtText(n, q.u)}`);
+  afterShoppingChange();
+  showUndo(`Menge ${items[0].name}: ${amtText(n, q.u)}`, snap);
+}
+// Gekauft, eventuell weniger als geplant: Einträge der Reihe nach abhaken, einen davon bei Bedarf teilen.
+// Der gekaufte Teil ist abgehakt (Vorrat erhöht sich um genau diese Menge), der Rest bleibt offen.
+function buyRow(ids, n){
+  const list = loadShoppingList(), items = list.filter(i => ids.includes(i.id) && !i.checked);
+  const q = rowQty(items);
+  if(!q || n == null || n >= q.n){ toggleShoppingGroup(ids.join(",")); return; }
+  if(n <= 0) return;
+  const snap = takeSnapshot(), vorrat = loadVorrat();
+  let left = n, stockChanged = false;
+  const bought = [];
+  for(const item of items){
+    if(left <= 0) break;
+    const a = parseShopAmount(item.amountText), take = Math.min(a.n, left);
+    left = roundQty(left - take);
+    let target = item;
+    if(take < a.n){
+      // teilen: Rest bleibt als offener Eintrag, gekaufter Teil als neuer, abgehakter Eintrag daneben
+      item.amountText = amtText(roundQty(a.n - take), a.u); if(item.vorratId) item.qty = roundQty(a.n - take);
+      target = { ...item, id:'i' + Date.now() + Math.floor(Math.random()*1000), amountText:amtText(take, a.u), ...(item.vorratId ? { qty:take } : {}) };
+      list.splice(list.indexOf(item) + 1, 0, target);
+    }
+    target.checked = true;
+    if(target.vorratId && target.qty > 0 && !target.stocked){
+      const art = vorrat.find(v => v.id === target.vorratId);
+      if(art){ art.stock = roundQty((art.stock || 0) + target.qty); target.stocked = true; stockChanged = true; }
+    }
+    bought.push(target);
+  }
+  if(stockChanged) saveVorrat(vorrat);
+  saveShoppingList(list);
+  const label = `${items[0].name} ${amtText(n, q.u)} von ${amtText(q.n, q.u)}`;
+  logEvent(`✅ Teilweise gekauft: ${label}`);
+  afterShoppingChange();
+  showUndo(`${label} gekauft, Rest bleibt auf der Liste${stockChanged ? ", Vorrat erhöht" : ""}`, snap);
+}
+
+/* ---------- Märkte & Gänge verwalten ---------- */
+function openMarketSheet(){
+  const A = loadArtikel(), ms = activeMarkets(A);
+  bsState = null;
+  openBottomSheet(`
+    <h3 class="bsTitle">🏪 Märkte &amp; Gänge</h3>
+    <div class="bsHint">Lege deine Supermärkte an. Artikel ordnest du über ⋯ auf der Einkaufsliste einem oder mehreren Märkten zu. Die Gänge sortierst du in der Reihenfolge, in der du durch den Laden läufst.</div>
+    ${ms.map(m => `<div class="bsBlock marketEdit">
+      <div class="bsRow"><input class="bsInput" value="${escHtml(m.name)}" onchange="renameMarket('${m.id}', this.value)" aria-label="Name des Markts">
+        <button class="bsBtn danger" onclick="removeMarket('${m.id}')" aria-label="${escHtml(m.name)} entfernen">🗑</button></div>
+      <details><summary>Gänge in Laufreihenfolge</summary>
+        <ol class="aisleList">${marketOrder(m).map((c, idx, arr) => `<li><span>${escHtml(c)}</span>
+          <button onclick="moveAisle('${m.id}', ${idx}, -1)" ${idx === 0 ? "disabled" : ""} aria-label="nach oben">↑</button>
+          <button onclick="moveAisle('${m.id}', ${idx}, 1)" ${idx === arr.length - 1 ? "disabled" : ""} aria-label="nach unten">↓</button></li>`).join("")}</ol>
+        <form class="bsRow" onsubmit="event.preventDefault(); addAisle('${m.id}', this.aisle.value);"><input class="bsInput" name="aisle" placeholder="Neuer Gang, z. B. 🥤 Getränke"><button class="bsBtn">＋</button></form>
+      </details>
+    </div>`).join("")}
+    <form class="bsRow" onsubmit="event.preventDefault(); addMarket(this.mname.value);">
+      <input class="bsInput" name="mname" placeholder="Neuer Markt, z. B. Wochenmarkt" autocomplete="off"><button class="bsBtn primary">＋ Markt</button>
+    </form>
+    <div class="bsRow bsFoot"><button class="bsBtn" onclick="closeBottomSheet()">Fertig</button></div>`);
+}
+function editMarket(id, fn){
+  const A = loadArtikel(), m = A.markets.find(x => x.id === id);
+  if(!m) return;
+  fn(m); m.u = new Date().toISOString();
+  saveArtikel(A); renderShoppingTab(); openMarketSheet();
+}
+function addMarket(name){
+  name = String(name || "").trim();
+  if(!name) return;
+  const A = loadArtikel();
+  A.markets.push({ id:'m' + Date.now() + Math.floor(Math.random()*1000), name, order:[...SUPERMARKET_ORDER], u:new Date().toISOString() });
+  saveArtikel(A); logEvent(`🏪 Neuer Markt: ${name}`);
+  renderShoppingTab(); openMarketSheet();
+}
+function renameMarket(id, name){ name = String(name || "").trim(); if(name) editMarket(id, m => { m.name = name; }); }
+function removeMarket(id){
+  const m = loadArtikel().markets.find(x => x.id === id);
+  if(!m || !confirm(`Markt „${m.name}“ entfernen? Artikel, die nur dort zugeordnet sind, gelten danach wieder überall.`)) return;
+  editMarket(id, x => { x.removed = true; });
+  const A = loadArtikel(); Object.values(A.items).forEach(it => { if(it.markets) it.markets = it.markets.filter(x => x !== id); }); saveArtikel(A);
+  if(selectedMarket() == null) selectMarket("");
+}
+function moveAisle(id, idx, dir){ editMarket(id, m => { const o = marketOrder(m); const j = idx + dir; if(j < 0 || j >= o.length) return; [o[idx], o[j]] = [o[j], o[idx]]; m.order = o; }); }
+function addAisle(id, name){ name = String(name || "").trim(); if(name) editMarket(id, m => { const o = marketOrder(m); if(!o.includes(name)) o.splice(o.length - 1, 0, name); m.order = o; }); }
 
 /* ---------- Log ----------
    Wer hat wann was auf der Einkaufsliste, im Vorrat oder beim Kochen gemacht. Neueste zuerst, max. 500 Einträge.
@@ -2825,8 +3310,6 @@ function renderVorratTab(){
 document.getElementById('vAddName').addEventListener('keydown', (e)=>{ if(e.key === "Enter") addVorratItem(); });
 
 document.getElementById('shopViewRecipe').addEventListener('click', ()=>{ shoppingView = "byRecipe"; renderShoppingTab(); });
-document.getElementById('shopAddName').addEventListener('keydown', (e)=>{ if(e.key === "Enter") addManualShoppingItem(); });
-document.getElementById('shopAddAmt').addEventListener('keydown', (e)=>{ if(e.key === "Enter") document.getElementById('shopAddName').focus(); });
 document.getElementById('shopViewMarket').addEventListener('click', ()=>{ shoppingView = "bySupermarket"; renderShoppingTab(); });
 
 document.getElementById('search').addEventListener('input', renderGrid);
@@ -3093,6 +3576,8 @@ const DFILES = {
   vorrat:   { name:"vorrat.json",        ls:VORRAT_KEY,          empty:[], optional:true },
   // Log: wird bei gleichzeitigen Änderungen zusammengeführt (merge) statt als Konflikt gemeldet
   log:      { name:"log.json",           ls:LOG_KEY,             empty:[], optional:true, merge:mergeLog },
+  // Artikelstamm: Märkte, Gänge, Markierungen, wie oft gekauft. Zwei Geräte gleichzeitig -> zusammenführen
+  artikel:  { name:"artikel.json",       ls:ARTIKEL_KEY,         empty:{ markets:[], items:{} }, optional:true, merge:mergeArtikel },
 };
 const DKEYS = Object.keys(DFILES);
 const DFIELDS = "id,name,mimeType,modifiedTime,version,md5Checksum,trashed";
@@ -3682,6 +4167,7 @@ renderGrid();
 renderPlanRecipeSelect();
 renderTabBar();
 renderLastActivity();
+switchTab(isPhone() ? "shopping" : "recipes"); // am Handy startet die App beim Einkaufen
 updateDriveStatus();
 Store.init();
 </script>

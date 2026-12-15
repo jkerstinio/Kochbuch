@@ -33,6 +33,7 @@ TODO.md
 
 # Daten aus Google Drive (Log, Plan, Liste, Vorrat ...) - nie committen
 log.json
+artikel.json
 plan.json
 rezepte.json
 einkaufsliste.json
