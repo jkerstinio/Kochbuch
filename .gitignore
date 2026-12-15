@@ -30,3 +30,11 @@ TODO.md
 
 # App-Icons dürfen ins Repo
 !icons/*.png
+
+# Daten aus Google Drive (Log, Plan, Liste, Vorrat ...) - nie committen
+log.json
+plan.json
+rezepte.json
+einkaufsliste.json
+verlauf.json
+vorrat.json
