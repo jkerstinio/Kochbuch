@@ -1250,7 +1250,7 @@ function getAllRecipes(){
 
 let activeCat = "Alle";
 let currentServings = {};
-let sortCategory = "relevance"; // 'relevance' | 'date' | 'count' | 'alpha'
+let sortCategory = "date"; // 'relevance' | 'date' | 'count' | 'alpha' · Standard: Datum, neueste zuerst
 let dateDir = "desc";   // desc = neueste zuerst, asc = älteste zuerst
 let countDir = "desc";  // desc = max zuerst, asc = min zuerst
 let alphaDir = "asc";   // asc = A→Z, desc = Z→A
@@ -1381,8 +1381,10 @@ function nextPlannedEntries(){
 function shopAmpel(p){
   const s = p && shopSummary(p);
   if(!s) return { state:"none", icon:"⚪", text:"Noch nicht auf der Einkaufsliste" };
-  if(s.state === "done") return { state:"done", icon:"🟢", text:"Alles eingekauft", s };
-  return { state:s.state, icon:s.state === "part" ? "🟡" : "🔴", text:"Fehlt noch: " + [...new Set(s.open.map(x => x.n))].join(", "), s };
+  const uniq = xs => [...new Set(xs.map(x => x.n))].join(", ");
+  const inStock = s.stock.length ? ` · 📦 reicht im Vorrat: ${uniq(s.stock)}` : "";
+  if(s.state === "done") return { state:"done", icon:"🟢", text:(s.done.length || !s.stock.length ? "Alles eingekauft" : "Alles da") + inStock, s };
+  return { state:s.state, icon:s.state === "part" ? "🟡" : "🔴", text:"Fehlt noch: " + uniq(s.open) + inStock, s };
 }
 function ampelHtml(p){
   if(p?.cooked) return ""; // schon gekocht: Einkauf egal
@@ -2314,15 +2316,28 @@ function trackPlanShop(prev, next){
   if(changed){ writePlanRaw(raw); if(typeof Cal !== "undefined") Cal.schedule(); }
 }
 
+/* Offene Listeneinträge, die der Vorrat für dieses Gericht schon abdeckt (z. B. per Zutat-Klick auf die Liste gesetzt,
+   aber genug im Schrank), fehlen nicht: Sie landen in „stock“ statt in „open“. Gleiche Prüfung wie in der Rezeptansicht. */
 function shopSummary(p){
   const s = p.shop;
   if(!s) return null;
   const it = Object.values(s.items || {});
-  const open = it.filter(x => x.st === "offen"), done = it.filter(x => x.st === "gekauft"), del = it.filter(x => x.st === "gelöscht");
+  const done = it.filter(x => x.st === "gekauft"), del = it.filter(x => x.st === "gelöscht");
+  const recipe = p.recipeId && getAllRecipes().find(r => r.id === p.recipeId);
+  const vr = recipe ? loadVorrat() : [];
+  const covered = x => {
+    const art = findVorrat(x.n, vr);
+    if(!art) return false;
+    const ing = recipe.ingredients.find(g => ingBase(g.n) === ingBase(x.n) || findVorrat(g.n, vr) === art);
+    const v = ing && vorratInfo(recipe, ing, vr);
+    return !!v && (v.st === "ok" || v.st === "warn");
+  };
+  const open = [], stock = [];
+  it.filter(x => x.st === "offen").forEach(x => (covered(x) ? stock : open).push(x));
   const vorrat = s.vorrat || [];
   if(!it.length && !vorrat.length) return null;
-  const state = open.length === 0 ? "done" : done.length ? "part" : "open";
-  return { open, done, del, vorrat, state, total:open.length + done.length };
+  const state = open.length === 0 ? "done" : (done.length || stock.length) ? "part" : "open";
+  return { open, done, del, stock, vorrat, state, total:open.length + done.length };
 }
 
 // Zutat in der Rezeptansicht angetippt: Reicht der Vorrat, erst nachfragen, statt sie gleich auf die Liste zu setzen.
@@ -3412,6 +3427,7 @@ const Cal = {
       ...(s.state === "done" ? [] : [`${s.done.length} von ${s.total} gekauft`]),
       ...s.open.map(x => "⬜ " + line(x)),
       ...s.done.map(x => "✅ " + line(x)),
+      ...s.stock.map(x => `📦 ${line(x)} – reicht im Vorrat, steht aber noch auf der Liste`),
       ...s.del.map(x => `✖ ${x.n} – von der Liste gelöscht`),
       ...(s.vorrat.length ? ["📦 Aus dem Vorrat: " + s.vorrat.join(", ")] : []),
       this.SHOP_END,
@@ -3442,7 +3458,8 @@ const Cal = {
     refreshPlanShop();
     const today = todayStr();
     const evDate = ev => ev.start.date || ev.start.dateTime.slice(0, 10);
-    const matchRecipe = t => getAllRecipes().find(r => norm(r.title) === norm(t))?.id || null;
+    // Titel ohne Emoji und Satzzeichen vergleichen: „🍲 Beispielgericht“ im Kalender = Rezept „Beispielgericht“
+    const matchRecipe = t => { const k = titleKey(t); return (k && getAllRecipes().find(r => titleKey(r.title) === k)?.id) || null; };
     const raw = loadPlanRaw();
     const byId = new Map(raw.filter(p => !p.removed).map(p => [p.entryId, { ...p }]));
     const marks = new Map(raw.filter(p => p.removed).map(p => [p.entryId, p]));
@@ -3472,6 +3489,7 @@ const Cal = {
       if(p.calId !== ev.id) change(p, { calId:ev.id });
       if(p.date !== date) change(p, { date });
       if(p.title !== title) change(p, { title, recipeId:matchRecipe(title) });
+      else if(!p.recipeId){ const id = matchRecipe(title); if(id) change(p, { recipeId:id }); } // früher nicht erkannt: nachträglich verknüpfen
     }
     // 2. App -> Kalender
     for(const p of byId.values()){
