@@ -549,6 +549,7 @@ footer{
 #driveStatus:empty{ display:none; }
 #driveStatus .bad{ color:#ffb199; font-weight:600; }
 #driveStatus button{ background:var(--paprika); border-color:var(--paprika); color:#fff8ef; }
+#driveStatus button.refreshBtn{ background:transparent; border-color:rgba(255,255,255,.25); padding:2px 7px; }
 .tabSectionHead{
   display:flex;
   justify-content:space-between;
@@ -1571,12 +1572,12 @@ function renderSheet(r){
       <button onclick="changeServings('${r.id}', 1)">+</button>
     </div>
     <h4>Zutaten</h4>
-    <div class="ingHint">👆 Zutat anklicken, um sie mit der aktuellen Menge auf die Einkaufsliste zu setzen.</div>
+    <div class="ingHint">👆 Zutat anklicken, um sie mit der aktuellen Menge auf die Einkaufsliste zu setzen. Ist genug im Vorrat, fragt die App vorher nach.</div>
     ${vorratSummaryHtml(vInfos)}
     <ul class="ing" id="ingList">
       ${r.ingredients.map((i, k)=>{
         const amt = formatAmount(r,i);
-        return `<li onclick="addToShoppingList('${jsEscape(r.title)}','${jsEscape(i.n)}','${jsEscape(amt)}', this)">
+        return `<li onclick="onIngredientClick('${jsEscape(r.id)}', ${k}, this)">
           <span class="ingNameWrap"><span>${escHtml(i.n)}</span>${vorratTagHtml(vInfos[k])}</span>
           <span class="amtWrap"><span class="amt">${escHtml(amt)}</span><span class="ingAddIcon">🛒</span></span>
         </li>`;
@@ -2322,6 +2323,22 @@ function shopSummary(p){
   if(!it.length && !vorrat.length) return null;
   const state = open.length === 0 ? "done" : done.length ? "part" : "open";
   return { open, done, del, vorrat, state, total:open.length + done.length };
+}
+
+// Zutat in der Rezeptansicht angetippt: Reicht der Vorrat, erst nachfragen, statt sie gleich auf die Liste zu setzen.
+function onIngredientClick(recipeId, idx, liEl){
+  const r = getAllRecipes().find(x => x.id === recipeId);
+  const ing = r && r.ingredients[idx];
+  if(!ing) return;
+  const v = vorratInfo(r, ing, loadVorrat());
+  if(v && (v.st === "ok" || v.st === "warn")){
+    const stock = `${fmtQty(v.stock)} ${v.art.unit || ""}`.trim();
+    const msg = `📦 ${ing.n}: ${stock} im Vorrat, das reicht für dieses Rezept`
+      + (v.st === "warn" ? ` (danach unter dem Minimum von ${fmtQty(v.art.min)})` : "")
+      + `.\n\nTrotzdem auf die Einkaufsliste setzen?`;
+    if(!confirm(msg)){ showSyncStatus(`📦 ${ing.n} nicht hinzugefügt, genug im Vorrat`); return; }
+  }
+  addToShoppingList(r.title, ing.n, formatAmount(r, ing), liEl);
 }
 
 function addToShoppingList(recipeTitle, name, amountText, liEl){
@@ -3207,7 +3224,7 @@ const Store = {
   mode: lsGet("kb-store", null) === "drive" && driveOk() ? "drive" : "local",
   dirty: new Set(lsGet("kb-ddirty", [])),  // Bereiche mit Änderungen, die noch nicht in Drive sind (übersteht Neuladen)
   versions: lsGet("kb-dver", {}),          // Stand (MD5) der Drive-Dateien, auf dem die Arbeitskopie beruht
-  loaded:false, timer:null, error:null, errKind:null, lastSaved:null, flushing:false, again:false, backedUp:null,
+  loaded:false, timer:null, error:null, errKind:null, lastSaved:null, lastLoaded:null, flushing:false, again:false, backedUp:null,
   persist(){ lsSet("kb-ddirty", [...this.dirty]); lsSet("kb-dver", this.versions); },
   serialize(v){ return JSON.stringify(v, null, 1) + "\n"; },
   localText(k){ return this.serialize(lsGet(DFILES[k].ls, DFILES[k].empty)); },
@@ -3242,7 +3259,7 @@ const Store = {
       }
       lsSet(DFILES[k].ls, JSON.parse(t)); this.versions[k] = Drive.sig(f);
     });
-    this.loaded = true; this.persist();
+    this.loaded = true; this.lastLoaded = new Date(); this.persist();
     if(clash.length){ this.error = "In Google Drive wurde inzwischen etwas geändert"; this.errKind = "clash"; }
     else { this.error = null; this.errKind = null; }
     rerenderAll();
@@ -3287,7 +3304,7 @@ const Store = {
         if(Drive.shared && DFILES[k].optional && !Drive.files[DFILES[k].name]){ done.add(k); continue; } // im geteilten Ordner nicht anlegen
         this.versions[k] = Drive.sig(await Drive.write(DFILES[k].name, this.localText(k))); done.add(k);
       }
-      this.error = null; this.errKind = null; this.lastSaved = new Date();
+      this.error = null; this.errKind = null; this.lastSaved = new Date(); this.lastLoaded = new Date();
     } catch(e){
       keys.forEach(k => { if(!done.has(k)) this.dirty.add(k); });
       this.error = e.message; this.errKind = e.auth ? "auth" : e.clash ? "clash" : null;
@@ -3533,6 +3550,12 @@ function updateDriveStatus(){
     return;
   }
   if(!Store.loaded){ el.textContent = `${where} · lädt …`; return; }
+  const hm = d => d ? `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} Uhr` : "";
+  // Anmeldung abgelaufen (nach ca. 1 Stunde): Es wird nichts mehr nachgeladen. Das deutlich sagen, statt „aktuell“ zu zeigen.
+  if(!Drive.valid()){
+    el.innerHTML = `${escHtml(where)} · <span class="bad">Stand ${escHtml(hm(Store.lastLoaded) || "unbekannt")}, Anmeldung abgelaufen</span> <button onclick="driveAction('refresh')">🔄 Aktualisieren</button>`;
+    return;
+  }
   const t = Store.lastSaved;
   const saved = Store.flushing || Store.dirty.size ? " · speichert …"
     : t ? ` · gespeichert ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} Uhr` : " · aktuell";
@@ -3541,7 +3564,7 @@ function updateDriveStatus(){
     : Cal.errKind === "auth" ? ` · 📅 <button onclick="driveAction('calauth')">Kalender anmelden</button>`
     : Cal.error ? ` · <span class="bad">📅 Kalender: ${escHtml(Cal.error)}</span> <button onclick="driveAction('calsync')">Erneut</button>`
     : Cal.running ? " · 📅 gleicht ab …" : Cal.lastRun ? " · 📅 abgeglichen" : "";
-  el.innerHTML = escHtml(where + saved) + cal;
+  el.innerHTML = escHtml(where + saved) + cal + ` <button class="refreshBtn" onclick="driveAction('refresh')" title="Neuesten Stand aus Google Drive holen">🔄</button>`;
 }
 
 function setHtmlIfChanged(el, html){ if(el._html !== html){ el._html = html; el.innerHTML = html; } } // Eingabefelder nicht beim Tippen ersetzen
@@ -3591,6 +3614,12 @@ async function driveAction(a){
       await Store.reload();
     }
     else if(a === "retry") await Store.flush();
+    else if(a === "refresh"){
+      if(!Drive.valid()) await Drive.signIn(); // Klick erlaubt das Anmelde-Fenster
+      Store.error = null; Store.errKind = null;
+      await Store.sync();
+      showSyncStatus("Aktualisiert ✓");
+    }
     else if(a === "calconnect"){ await Cal.connect(); showSyncStatus("Mit Google Kalender verbunden ✓"); }
     else if(a === "calauth"){ await Drive.signIn(true); if(!Store.loaded) await Store.sync(); await Cal.sync(); }
     else if(a === "calsync") await Cal.sync();
@@ -3611,12 +3640,20 @@ async function driveAction(a){
   updateDriveStatus();
 }
 
-// Zurück im Tab (z. B. am Handy): Änderungen vom anderen Gerät oder Konto holen
-document.addEventListener("visibilitychange", () => {
-  if(document.visibilityState !== "visible" || Store.mode !== "drive" || !Store.loaded || !Drive.valid()) return;
+// Änderungen vom anderen Gerät oder Konto holen: beim Zurückkehren in den Tab bzw. die App (am Handy auch
+// aus dem Zwischenspeicher des Browsers), beim Fokus und jede Minute, solange die Seite offen ist.
+function pullFromDrive(auto){
+  if(document.visibilityState !== "visible" || Store.mode !== "drive" || !Store.loaded) return;
+  if(!Drive.valid()){ updateDriveStatus(); return; } // zeigt „Anmeldung abgelaufen · Aktualisieren“
   if(Store.flushing || Store.dirty.size || Store.error || Date.now() - Drive.at < 20000) return;
+  // nicht mitten in eine Eingabe hinein neu zeichnen
+  if(auto && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
   Store.sync().catch(e => Store.fail(e));
-});
+}
+document.addEventListener("visibilitychange", () => pullFromDrive());
+window.addEventListener("pageshow", e => { if(e.persisted) pullFromDrive(); });
+window.addEventListener("focus", () => pullFromDrive());
+setInterval(() => pullFromDrive(true), 60000);
 
 if(Store.mode !== "drive") sweepPastPlanEntries(); // bei Drive erst nach dem Laden
 tryRestoreSyncFolder();
